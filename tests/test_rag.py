@@ -307,6 +307,7 @@ def test_http_api_flow():
     from backend.main import app
     c = TestClient(app)
     assert c.get("/api/documents").status_code == 401
+    assert c.get("/app.js").headers["cache-control"] == "no-cache" and c.get("/api/config").headers["cache-control"] == "no-store"
     import time
     em_a = f"a-{int(time.time()*1000)}@example.com"
     em_b = f"b-{int(time.time()*1000)}@example.com"
