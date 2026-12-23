@@ -1,4 +1,4 @@
-// Nyaya RAG — Single-page application v3.0
+// Nyaya RAG interface
 // All text is inserted with textContent (never innerHTML), so
 // document text and model output cannot inject markup.
 (function () {
@@ -60,7 +60,6 @@
   function setLang(code) {
     S.lang = code; store.set('lang', code);
     document.documentElement.lang = code;
-    document.title = t('dashboard') + ' — Nyaya RAG';
     render();
   }
   function signOut() { S.token = null; S.user = null; S.authMode = 'signin'; S.notice = ''; store.del('token'); location.hash = ''; render(); }
@@ -82,7 +81,7 @@
     return sel;
   }
 
-  function brand() { return h('span', { class: 'brand' }, [h('span', { class: 'brand-mark', 'aria-hidden': 'true', text: 'न्या' }), 'Nyaya RAG']); }
+  function brand() { return h('a', { class: 'brand', href: S.token ? '#/dashboard' : '#/home' }, [h('span', { class: 'brand-mark', 'aria-hidden': 'true', text: 'न्या' }), 'Nyaya RAG']); }
   function loading() { return h('p', { class: 'working', role: 'status', text: t('working') }); }
   function errorBox(e, retry) {
     return h('div', { class: 'msg err', role: 'alert' }, [h('span', { text: e.message }), retry ? h('button', { class: 'btn secondary small', type: 'button', text: t('retry'), onclick: retry }) : null]);
@@ -91,27 +90,124 @@
     return h('div', { class: 'empty' }, [h('p', { text: msg }), actionText ? h('a', { class: 'btn', href: actionHref, text: actionText }) : null]);
   }
 
-  // One clause in every interface language, from the project's test set. Choosing a line switches the language.
-  var CLAUSE = {
-    en: 'The rent shall be paid on or before the 5th day of each month.',
-    hi: 'किराया प्रत्येक माह के 5वें दिन या उससे पहले अदा किया जाएगा।',
-    te: 'ప్రతి నెలా 5వ తేదీన లేదా అంతకంటే ముందు అద్దె చెల్లించాలి.',
-    ta: 'ஒவ்வொரு மாதமும் 5 ஆம் தேதிக்கு முன்போ அல்லது அன்றையோ வாடகை செலுத்தப்பட வேண்டும்.',
-    kn: 'ಪ್ರತಿ ತಿಂಗಳ 5ನೇ ದಿನದಂದು ಅಥವಾ ಅದಕ್ಕೂ ಮೊದಲು ಬಾಡಿಗೆಯನ್ನು ಪಾವತಿಸಬೇಕು.',
-    ml: 'ഓരോ മാസത്തെയും 5 തീയതിക്ക് മുൻപോ അന്നോ വാടക നൽകേണ്ടതാണ്.',
-    bn: 'প্রতি মাসের ৫ তারিখ বা তাহার পূর্বে ভাড়া পরিশোধ করিতে হইবে।',
-    mr: 'भाडे प्रत्येक महिन्याच्या ५ व्या दिवसापूर्वी किंवा त्या दिवशी दिले जाईल.'
-  };
-  function clauseSheet() {
-    return h('div', { class: 'sheet pick', role: 'radiogroup', 'aria-label': t('uiLang') }, window.LANGS.map(function (l) {
-      return h('button', { class: 'line', type: 'button', role: 'radio', 'aria-checked': String(l[0] === S.lang), lang: l[0], onclick: function () { setLang(l[0]); } }, [
-        h('span', { class: 'margin', text: l[1] }), h('span', { class: 'clause', text: CLAUSE[l[0]] })
-      ]);
-    }));
+  // ---- public pages ----------------------------------------------------
+  var REPO = 'https://github.com/Dhanush0720/nyaya-rag';
+  function link(href, text, cls) {
+    var out = href.charAt(0) !== '#';
+    return h('a', { href: href, class: cls, text: text, target: out ? '_blank' : false, rel: out ? 'noopener' : false });
+  }
+  function docLine(no, text) {
+    return h('div', { class: 'line' }, [h('span', { class: 'margin' }, [h('span', { class: 'no', text: no })]), h('span', { class: 'clause', text: text })]);
+  }
+
+  function siteHeader() {
+    return h('header', { class: 'site-top' }, [
+      brand(),
+      h('nav', { 'aria-label': 'Main' }, [link('#/home/how', t('nHow')), link('#/home/languages', t('langCount')), link('#/home/tested', t('nTested'))]),
+      h('div', { class: 'account' }, [
+        langSelect('lang-select'),
+        S.token ? link('#/dashboard', t('dashboard'), 'btn small') : link('#/signin', t('signin'), 'btn small')
+      ])
+    ]);
+  }
+
+  function siteFooter() {
+    function col(title, items) { return h('div', null, [h('h2', { text: title }), h('ul', null, items.map(function (x) { return h('li', null, [x]); }))]); }
+    return h('footer', { class: 'site-foot' }, [
+      h('div', { class: 'foot-cols' }, [
+        h('div', { class: 'foot-about' }, [
+          brand(),
+          h('p', { text: t('by') }),
+          h('p', { text: 'Ramachandra College of Engineering' })
+        ]),
+        col(t('cApp'), [link('#/home/how', t('nHow')), link('#/home/tested', t('nTested'))].concat(S.token
+          ? [link('#/dashboard', t('dashboard')), link('#/documents', t('documents'))]
+          : [link('#/signin', t('signin')), link('#/register', t('register'))])),
+        col(t('cProj'), [link(REPO, t('code_')), link(REPO + '/blob/main/docs/Nyaya_RAG_Project_Report.pdf', t('report')), link(REPO + '/blob/main/docs/Nyaya_RAG_Presentation.pptx', t('slides')), link(REPO + '/issues', t('problem'))]),
+        h('div', { class: 'foot-langs' }, [h('h2', { text: t('langCount') }), h('ul', null, window.LANGS.map(function (l) {
+          return h('li', null, [h('button', { type: 'button', lang: l[0], 'aria-pressed': String(l[0] === S.lang), text: l[1], onclick: function () { setLang(l[0]); } })]);
+        }))])
+      ]),
+      h('div', { class: 'foot-base' }, [
+        h('span', { text: '© 2026 Sudarshanam Dhanush' }),
+        h('span', { text: t('legal') }),
+        link('#/privacy', t('privacy'))
+      ])
+    ]);
+  }
+
+  // A contract in another language, and real questions from the test set. Choosing one marks its clause.
+  function sampleDesk() {
+    var mine = window.SAMPLE[S.lang], docLang = S.lang === 'te' ? 'en' : 'te', doc = window.SAMPLE[docLang];
+    var lines = doc.clauses.map(function (c, i) { return docLine(String(i + 1), c); });
+    var sheet = h('div', { class: 'sheet', lang: docLang, tabindex: '0', role: 'region', 'aria-label': doc.title }, [docLine('', doc.title), docLine('', doc.open)].concat(lines));
+    var out = h('div', { class: 'sample-answer', 'aria-live': 'polite' });
+    var asks = mine.ask.map(function (q) {
+      return h('button', { type: 'button', text: q[0], onclick: function () { choose(q); } });
+    });
+    function choose(q) {
+      asks.forEach(function (b, i) { b.setAttribute('aria-pressed', String(mine.ask[i] === q)); });
+      lines.forEach(function (l, i) { l.classList.toggle('used', i === q[1]); l.classList.toggle('now', i === q[1]); });
+      if (q[1] == null) { out.replaceChildren(h('p', { class: 'msg info', text: t('notFound') })); return; }
+      var line = lines[q[1]];
+      function toLine() { sheet.scrollTo({ top: line.offsetTop - sheet.clientHeight / 2 + line.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+      out.replaceChildren(h('p', { class: 'answer' }, [mine.clauses[q[1]] + ' ', h('button', { class: 'cite', type: 'button', text: String(q[1] + 1), 'aria-label': t('sources') + ' ' + (q[1] + 1), onclick: toLine })]));
+      if (sheet.isConnected) toLine();
+    }
+    choose(mine.ask[0]);
+    return h('div', { class: 'sample' }, [
+      h('div', { class: 'sample-side' }, [h('h2', { text: t('pickQ') }), h('div', { class: 'sample-asks' }, asks), out]),
+      h('div', { class: 'sample-doc' }, [h('p', { class: 'muted', text: t('sample') + ', ' + LABEL[docLang] }), sheet])
+    ]);
+  }
+
+  function homeView() {
+    document.title = 'Nyaya RAG | ' + t('headline');
+    function step(title, text) { return h('li', null, [h('h3', { text: title }), h('p', { text: text })]); }
+    function does(title, text) { return h('div', null, [h('dt', { text: title }), h('dd', { text: text })]); }
+    function result(text, value) { return h('tr', null, [h('th', { scope: 'row', text: text }), h('td', { text: value })]); }
+    return sitePage('home', [
+      h('section', { class: 'hero' }, [
+        h('div', null, [h('h1', { text: t('headline') }), h('p', { class: 'lede', text: t('sub') })]),
+        h('div', { class: 'hero-do' }, [S.token ? link('#/dashboard', t('dashboard'), 'btn') : link('#/register', t('register'), 'btn'), link('#/home/how', t('nHow'), 'btn secondary')])
+      ]),
+      sampleDesk(),
+      h('section', { class: 'band', id: 'how' }, [h('h2', { text: t('nHow') }), h('ol', { class: 'steps' }, [
+        step(t('upload'), t('s1')), step(t('question'), t('s2')), step(t('s3t'), t('s3'))
+      ])]),
+      h('section', { class: 'band', id: 'does' }, [h('h2', { text: t('also') }), h('dl', { class: 'does' }, [
+        does(t('summary'), t('fSum')), does(t('review'), t('fRev')), does(t('numT'), t('fNum')), does(t('audit'), t('auditSub'))
+      ])]),
+      // The same clause in every interface language. Choosing a line switches the site to it.
+      h('section', { class: 'band', id: 'languages' }, [h('h2', { text: t('langCount') }), h('div', { class: 'sheet pick', role: 'radiogroup', 'aria-label': t('uiLang') }, window.LANGS.map(function (l) {
+        return h('button', { class: 'line', type: 'button', role: 'radio', 'aria-checked': String(l[0] === S.lang), lang: l[0], onclick: function () { setLang(l[0]); } }, [
+          h('span', { class: 'margin', text: l[1] }), h('span', { class: 'clause', text: window.SAMPLE[l[0]].clauses[1] })
+        ]);
+      }))]),
+      h('section', { class: 'band', id: 'tested' }, [h('h2', { text: t('nTested') }), h('div', null, [
+        h('table', { class: 'results' }, [h('caption', { text: t('rT') }), h('tbody', null, [result(t('r1'), '96.6%'), result(t('r2'), '97.9%'), result(t('r3'), '80 / 80'), result(t('r4'), '40 / 40')])]),
+        h('p', { class: 'muted', text: t('rN') }),
+        link(REPO + '/blob/main/docs/Nyaya_RAG_Project_Report.pdf', t('report'))
+      ])])
+    ]);
+  }
+
+  function privacyView() {
+    document.title = t('privacy') + ' | Nyaya RAG';
+    var kids = [h('h1', { text: t('privacy') }), h('p', { class: 'msg info', text: t('p0') })];
+    ['p1', 'p2', 'p3', 'p4'].forEach(function (k) { kids.push(h('h2', { text: t(k + 't') }), h('p', { text: t(k) })); });
+    return sitePage('prose', kids);
+  }
+  function sitePage(cls, kids) {
+    return h('div', { class: 'site' }, [siteHeader(), h('main', { class: cls, id: 'main-content' }, kids), siteFooter()]);
   }
 
   // ---- auth ----------------------------------------------------------
-  function setAuthMode(mode) { S.authMode = mode; S.notice = ''; render(); }
+  function setAuthMode(mode) {
+    S.authMode = mode; S.notice = '';
+    var at = mode === 'register' ? '#/register' : '#/signin';
+    if (location.hash === at) render(); else location.hash = at;
+  }
 
   // 'forgot' asks for the email; 'reset' asks for the emailed code and a new password.
   function resetForm() {
@@ -159,6 +255,7 @@
   }
 
   function authView() {
+    document.title = 'Nyaya RAG';
     var resetting = S.authMode === 'forgot' || S.authMode === 'reset';
     var err = h('div', { class: 'msg err hidden', role: 'alert', 'aria-live': 'assertive' });
     var reg = S.authMode === 'register';
@@ -178,7 +275,7 @@
     } }, [
       reg ? h('div', { class: 'field' }, [h('label', { for: 'f-name', text: t('name') }), nameF]) : null,
       h('div', { class: 'field' }, [h('label', { for: 'f-email', text: t('email') }), email]),
-      h('div', { class: 'field' }, [h('label', { for: 'f-pass', text: t('password') }), pass]),
+      h('div', { class: 'field' }, [h('label', { for: 'f-pass', text: reg ? t('newPassword') : t('password') }), pass]),
       reg ? null : h('button', { class: 'link-btn', type: 'button', text: t('forgot'), onclick: function () { S.resetEmail = email.value.trim(); setAuthMode('forgot'); } }),
       S.notice ? h('div', { class: 'msg good', role: 'status', text: S.notice }) : null,
       err, btn
@@ -190,19 +287,12 @@
       onclick: function () { setAuthMode(reg || resetting ? 'signin' : 'register'); }
     });
 
-    return h('div', { class: 'auth' }, [
-      h('section', { class: 'hero' }, [
-        brand(),
-        h('h1', { text: t('headline') }),
-        h('p', { class: 'lede', text: t('sub') }),
-        clauseSheet()
-      ]),
-      h('main', { class: 'form-side', id: 'main-content' }, [
-        h('h2', { text: resetting ? t('resetPw') : reg ? t('register') : t('signin') }),
-        resetting ? h('p', { class: 'muted', text: S.authMode === 'reset' ? S.resetEmail : t('forgotSub') }) : null,
-        form,
-        toggleBtn
-      ])
+    return sitePage('form-side', [
+      h('h1', { text: resetting ? t('resetPw') : reg ? t('register') : t('signin') }),
+      resetting ? h('p', { class: 'muted', text: S.authMode === 'reset' ? S.resetEmail : t('forgotSub') }) : null,
+      form,
+      toggleBtn,
+      reg ? h('p', { class: 'muted small-text' }, [t('p0') + ' ', link('#/privacy', t('privacy'))]) : null
     ]);
   }
 
@@ -211,7 +301,7 @@
   function shell(active, content) {
     // Update page title
     var titles = { dashboard: t('dashboard'), documents: t('documents'), ask: t('workspace'), audit: t('audit') };
-    document.title = (titles[active] || 'Nyaya RAG') + ' — Nyaya RAG';
+    document.title = titles[active] + ' | Nyaya RAG';
 
     var tabs = h('nav', { class: 'tabs', 'aria-label': 'Main' }, ROUTES.map(function (r) {
       return h('a', { href: '#/' + r[0], 'aria-current': r[0] === active ? 'page' : false }, [icon(ICON[r[2]]), h('span', { text: t(r[1]) })]);
@@ -226,7 +316,8 @@
         ]),
         tabs
       ]),
-      h('main', { class: 'page', id: 'main-content' }, content)
+      h('main', { class: 'page', id: 'main-content' }, content),
+      siteFooter()
     ]);
   }
 
@@ -234,49 +325,54 @@
   function bar(v) {
     return h('div', { class: 'bar-row', role: 'progressbar', 'aria-valuenow': String(pct(v)), 'aria-valuemin': '0', 'aria-valuemax': '100' }, [
       h('div', { class: 'bar' }, [h('i', { style: 'width:' + Math.max(0, Math.min(100, (v || 0) * 100)) + '%' })]),
-      h('span', { class: 'bar-label', text: String(pct(v)) })
+      h('span', { class: 'bar-label', text: v == null ? '–' : pct(v) + '%' })
     ]);
   }
   function modeNote() {
     return S.config && S.config.mode !== 'gemini' ? h('div', { class: 'msg note', text: t('offlineNote') }) : null;
   }
 
+  // ---- document pages on the desk ------------------------------------
+  // "3. The tenant shall..." : the clause number goes in the margin, as on court paper.
+  var CLAUSE_NO = /^(\d{1,3})[.)]\s+([\s\S]*)$/;
+
+  // Each document lies on the desk as its own first page, in its own script.
+  function pageOf(d) {
+    var paper = h('span', { class: 'paper', lang: d.lang, 'aria-hidden': 'true' });
+    api('GET', '/api/documents/' + d.id + '/passages').then(function (ps) {
+      fill(paper, ps.slice(0, 5).map(function (p) {
+        var m = CLAUSE_NO.exec(p.text);
+        return h('span', { class: 'line' }, [h('span', { class: 'margin', text: m ? m[1] : '' }), h('span', { class: 'clause', text: (m ? m[2] : p.text).slice(0, 180) })]);
+      }));
+    }).catch(function () {});
+    return h('li', null, [h('a', { class: 'doc-page', href: '#/ask/' + d.id }, [
+      paper, h('span', { class: 'doc-title', lang: d.lang, text: d.title }),
+      h('span', { class: 'muted small-text', text: LABEL[d.lang] || d.lang })
+    ])]);
+  }
+  function blankPage() {
+    return h('li', null, [h('a', { class: 'doc-page blank', href: '#/documents' }, [
+      h('span', { class: 'paper', 'aria-hidden': 'true' }, [h('span', { class: 'line' }, [h('span', { class: 'margin', text: '1' }), h('span', { class: 'clause' })])]),
+      h('span', { class: 'doc-title', text: t('upload') })
+    ])]);
+  }
+  function deskOf(docs) { return h('ul', { class: 'pages' }, [blankPage()].concat(docs.map(pageOf))); }
+
   // ---- dashboard -----------------------------------------------------
   function dashboardView() {
     var box = h('div', { class: 'stack', 'aria-live': 'polite' }, [loading()]);
     api('GET', '/api/stats').then(function (s) {
-      var max = Math.max.apply(null, [1].concat((s.by_language || []).map(function (x) { return x.count; })));
-
-      function figure(n, label) { return h('div', null, [h('dt', { text: label }), h('dd', { text: String(n) })]); }
-
-      var rows = (s.recent || []).length ? s.recent.map(function (d) {
-        return h('tr', null, [
-          h('td', null, [h('a', { href: '#/ask/' + d.id, text: d.title })]),
-          h('td', { text: LABEL[d.lang] || d.lang }),
-          h('td', { text: d.doc_type || '–' })
-        ]);
-      }) : [h('tr', null, [h('td', { colspan: '3', class: 'muted', text: t('none') })])];
-
+      function fact(n, label) { return h('div', null, [h('dt', { text: label }), h('dd', { text: String(n) })]); }
       fill(box, [
         modeNote(),
-        h('dl', { class: 'figures' }, [
-          figure(s.documents, t('docsCount')), figure(s.summaries, t('sumCount')), figure(s.languages, t('langCount')),
-          figure(s.grounded_pct == null ? '–' : s.grounded_pct + '%', t('grounded'))
-        ]),
-        h('div', { class: 'split wide-left' }, [
-          h('section', null, [h('h2', { text: t('recent') }), h('div', { class: 'table-wrap' }, [h('table', null, [
-            h('thead', null, [h('tr', null, [t('documents'), t('language'), t('type')].map(function (x) { return h('th', { scope: 'col', text: x }); }))]),
-            h('tbody', null, rows)
-          ])])]),
-          h('section', null, [h('h2', { text: t('byLang') })].concat((s.by_language || []).length ? s.by_language.map(function (x) {
-            return h('div', { class: 'lang-row' }, [
-              h('span', { text: LABEL[x.lang] || x.lang }), h('div', { class: 'bar' }, [h('i', { style: 'width:' + (100 * x.count / max) + '%' })]), h('span', { text: String(x.count) })
-            ]);
-          }) : [h('p', { class: 'muted', text: t('none') })]))
-        ])
+        deskOf(s.recent || []),
+        s.documents ? h('dl', { class: 'facts' }, [
+          fact(s.documents, t('docsCount')), fact(s.languages, t('langCount')), fact(s.summaries, t('sumCount')),
+          s.grounded_pct == null ? null : fact(s.grounded_pct + '%', t('grounded'))
+        ]) : null
       ]);
     }).catch(function (e) { box.replaceChildren(errorBox(e, render)); });
-    return [h('div', { class: 'page-header' }, [h('h1', { text: t('dashboard') }), h('a', { class: 'btn', href: '#/documents', text: t('upload') })]), box];
+    return [h('h1', { text: t('recent') }), box];
   }
 
   // ---- documents -----------------------------------------------------
@@ -286,7 +382,7 @@
     var type = h('input', { class: 'input', id: 'd-type', maxlength: '60', placeholder: t('typeHint') });
     var lang = h('select', { class: 'input', id: 'd-lang' }, [h('option', { value: '', text: t('auto') })].concat(DOC_LANGS.map(function (c) { return h('option', { value: c, text: LABEL[c] || c }); })));
     var file = h('input', { class: 'input', id: 'd-file', type: 'file', accept: '.txt,.pdf,.docx' });
-    var text = h('textarea', { class: 'input', id: 'd-text' });
+    var text = h('textarea', { id: 'd-text', rows: '9' });
     var btn = h('button', { class: 'btn', type: 'submit' }, [h('span', { text: t('add') })]);
     var list = h('div', null, [loading()]);
 
@@ -336,13 +432,13 @@
         .catch(function (x) { msg.textContent = x.message; msg.classList.remove('hidden'); btn.disabled = false; btn.querySelector('span').textContent = t('add'); });
     } }, [
       h('h2', { text: t('upload') }),
+      h('div', { class: 'field' }, [h('label', { for: 'd-file', text: t('chooseFile') }), file]),
+      h('div', { class: 'field' }, [h('label', { for: 'd-text', text: t('orPaste') }), h('div', { class: 'sheet write' }, [h('span', { class: 'margin', 'aria-hidden': 'true', text: '1' }), text])]),
       h('div', { class: 'field' }, [h('label', { for: 'd-title', text: t('docTitle') }), title]),
       h('div', { class: 'pair' }, [
         h('div', { class: 'field' }, [h('label', { for: 'd-type', text: t('type') }), type]),
         h('div', { class: 'field' }, [h('label', { for: 'd-lang', text: t('docLang') }), lang])
       ]),
-      h('div', { class: 'field' }, [h('label', { for: 'd-file', text: t('chooseFile') }), file]),
-      h('div', { class: 'field' }, [h('label', { for: 'd-text', text: t('orPaste') }), text]),
       msg, btn
     ]);
     return [h('h1', { text: t('documents') }), modeNote(), h('div', { class: 'split' }, [form, h('section', null, [h('h2', { text: t('recent') }), list])])];
@@ -367,9 +463,7 @@
     var labels = {};  // passage index -> what its margin shows
     var cited = {};   // citation number in the current answer -> passage index
 
-    var CLAUSE_NO = /^(\d{1,3})[.)]\s+([\s\S]*)$/;
     function lineFor(p, i, all) {
-      // "3. The tenant shall..." : the clause number goes in the margin, as on court paper.
       var m = CLAUSE_NO.exec(p.text);
       var numbered = all.some(function (x) { return CLAUSE_NO.test(x.text); });
       labels[p.idx] = m ? m[1] : numbered ? '¶' : String(i + 1);
@@ -417,7 +511,7 @@
       mark(r.passages, used);
       out.replaceChildren(h('section', null, [h('h2', { text: t('review') })].concat(r.items.length ? r.items.map(function (it) {
         return h('div', { class: 'finding ' + it.risk }, [
-          h('div', { class: 'finding-head' }, [h('strong', { text: it.title }), it.clause ? citeButton(it.clause) : null, h('span', { class: 'risk', text: it.risk })]),
+          h('div', { class: 'finding-head' }, [h('strong', { text: it.title }), it.clause ? citeButton(it.clause) : null, h('span', { class: 'risk', text: t('risk_' + it.risk) })]),
           h('p', { text: it.note.replace(/\s*\[\d+\]/g, '') })
         ]);
       }) : [h('p', { class: 'muted', text: t('none') })])));
@@ -446,8 +540,8 @@
       }));
       fill(sheet, passages.map(lineFor));
       sheet.lang = doc.lang;
-      desk.replaceChildren(h('div', { class: 'split workspace' }, [
-        h('section', null, [h('div', { class: 'sheet-head' }, [h('h2', { text: doc.title }), h('span', { class: 'muted', text: LABEL[doc.lang] || doc.lang })]), sheet]),
+      desk.replaceChildren(h('div', { class: 'sheet-head' }, [h('h1', { text: doc.title, lang: doc.lang }), h('span', { class: 'muted', text: LABEL[doc.lang] || doc.lang })]), h('div', { class: 'split workspace' }, [
+        h('section', null, [sheet]),
         h('div', { class: 'stack' }, [
           form,
           h('div', { class: 'tools' }, [sumBtn, revBtn, h('div', { class: 'field' }, [h('label', { for: 'ans-lang', text: t('answerLang') }), pick])]),
@@ -457,11 +551,8 @@
     }
 
     api('GET', '/api/documents').then(function (docs) {
-      if (!docs.length) { desk.replaceChildren(emptyState(t('none'), t('upload'), '#/documents')); return; }
       if (!docId) {
-        desk.replaceChildren(h('h2', { text: t('selectDoc') }), h('ul', { class: 'files' }, docs.map(function (d) {
-          return h('li', null, [h('a', { href: '#/ask/' + d.id }, [h('span', { text: d.title }), h('span', { class: 'muted', text: LABEL[d.lang] || d.lang })])]);
-        })));
+        desk.replaceChildren(h('h1', { text: t('selectDoc') }), deskOf(docs));
         return;
       }
       var doc = docs.filter(function (d) { return d.id === docId; })[0];
@@ -469,7 +560,7 @@
       return api('GET', '/api/documents/' + docId + '/passages').then(function (ps) { build(doc, ps); });
     }).catch(function (e) { desk.replaceChildren(errorBox(e, render)); });
 
-    return [h('h1', { text: t('workspace') }), modeNote(), desk];
+    return [modeNote(), desk];
   }
 
   // ---- audit ---------------------------------------------------------
@@ -483,20 +574,33 @@
       var map = { ok: ['ok', t('withinLimit')], review: ['review', t('review2')], no_pairs: ['na', t('noPairs')], no_data: ['na', t('noData')], needs_gemini: ['na', t('needsGemini')] };
       var m = map[s] || ['na', s]; return h('span', { class: 'badge ' + m[0], text: m[1] });
     }
+    // The swap only matters if it changes more than the same document run twice, so both sit on one line.
+    function swapLine(c) {
+      if (c.flip_rate == null) return h('span', { text: '–' });
+      var a = Math.round(c.flip_rate * 100), b = c.control_rate == null ? null : Math.round(c.control_rate * 100);
+      return h('div', { class: 'swap', role: 'img', 'aria-label': t('flip') + ' ' + a + '%' + (b == null ? '' : ', ' + t('control') + ' ' + b + '%') }, [
+        h('span', { class: 'swap-line' }, [
+          b == null ? null : h('i', { class: 'span', style: 'left:' + Math.min(a, b) + '%;width:' + Math.abs(a - b) + '%' }),
+          b == null ? null : h('i', { class: 'dot hollow', style: 'left:' + b + '%' }),
+          h('i', { class: 'dot', style: 'left:' + a + '%' })
+        ]),
+        h('span', { class: 'swap-text', text: a + '%' + (b == null ? '' : ' / ' + b + '%') })
+      ]);
+    }
     function show(a) {
       if (!a || !a.quality) return;
       var q = a.quality;
       fill(box, [
-        q.gap ? h('div', { class: 'msg info', text: t('gap') + ': ' + q.gap.points + ' pts (' + (LABEL[q.gap.best] || q.gap.best) + ' → ' + (LABEL[q.gap.worst] || q.gap.worst) + ')' }) : null,
-        h('section', null, [h('h2', { text: t('cf') }), h('div', { class: 'table-wrap' }, [h('table', null, [
-          h('thead', null, [h('tr', null, [h('td')].concat([t('docsCol'), t('flip'), t('control'), t('facts'), t('status')].map(function (x) { return h('th', { scope: 'col', text: x }); })))]),
+        h('section', null, [h('h2', { text: t('cf') }), h('p', { class: 'key' }, [
+          h('span', null, [h('i', { class: 'dot' }), t('flip')]), h('span', null, [h('i', { class: 'dot hollow' }), t('control')])
+        ]), h('div', { class: 'table-wrap' }, [h('table', null, [
+          h('thead', null, [h('tr', null, [h('td')].concat([t('docsCol'), t('changed'), t('facts'), t('status')].map(function (x) { return h('th', { scope: 'col', text: x }); })))]),
           h('tbody', null, (a.counterfactual || []).map(function (c) {
-            var rate = function (v) { return v == null ? '–' : Math.round(v * 100) + '%'; };
-            return h('tr', null, [h('th', { scope: 'row', text: t('a_' + c.attribute) }), h('td', { text: String(c.tested) }), h('td', { text: rate(c.flip_rate) }),
-              h('td', { text: rate(c.control_rate) }), h('td', { text: c.facts_changed == null ? '–' : c.facts_changed + '/' + c.tested }), h('td', null, [status(c.status)])]);
+            return h('tr', null, [h('th', { scope: 'row', text: t('a_' + c.attribute) }), h('td', { text: String(c.tested) }), h('td', null, [swapLine(c)]),
+              h('td', { text: c.facts_changed == null ? '–' : c.facts_changed + '/' + c.tested }), h('td', null, [status(c.status)])]);
           }))
         ])])]),
-        h('section', null, [h('h2', { text: t('quality') }), h('div', { class: 'table-wrap' }, [h('table', null, [
+        h('section', null, [h('h2', { text: t('quality') }), q.gap ? h('p', { class: 'muted', text: t('gap') + ': ' + q.gap.points + '% (' + (LABEL[q.gap.best] || q.gap.best) + ', ' + (LABEL[q.gap.worst] || q.gap.worst) + ')' }) : null, h('div', { class: 'table-wrap' }, [h('table', null, [
           h('thead', null, [h('tr', null, [t('language'), t('docsCol'), t('recall'), t('groundedCol')].map(function (x) { return h('th', { scope: 'col', text: x }); }))]),
           h('tbody', null, (q.by_language || []).length ? q.by_language.map(function (r) {
             return h('tr', null, [h('td', { text: LABEL[r.lang] || r.lang }), h('td', { text: String(r.docs) }), h('td', null, [bar(r.recall_at_5)]), h('td', null, [bar(r.grounded_ratio)])]);
@@ -522,15 +626,32 @@
   function render() {
     document.documentElement.lang = S.lang;
     root.classList.remove('app-loading');
-    if (!S.token) { root.replaceChildren(authView()); return; }
-    var parts = (location.hash || '#/dashboard').slice(2).split('/');
-    var page = parts[0] || 'dashboard';
+    var parts = (location.hash || (S.token ? '#/dashboard' : '#/home')).slice(2).split('/');
+    var page = parts[0];
+    if (page === 'privacy') { root.replaceChildren(privacyView()); return; }
+    if (page === 'home') { root.replaceChildren(homeView()); return; }
     var views = { dashboard: dashboardView, documents: documentsView, ask: function () { return workspaceView(parts[1]); }, audit: auditView };
+    if (!S.token) {
+      if (page === 'register') S.authMode = 'register';
+      else if (S.authMode === 'register') S.authMode = 'signin';
+      root.replaceChildren(authView()); return;
+    }
     if (!views[page]) page = 'dashboard';
     root.replaceChildren(shell(page, views[page]()));
   }
 
-  window.addEventListener('hashchange', render);
+  // "#/home/tested" opens the home page at that section; every other page opens at the top.
+  function go() {
+    render();
+    var part = /^#\/home\/(\w+)$/.exec(location.hash), el = part && document.getElementById(part[1]);
+    if (el) el.scrollIntoView(); else window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', go);
+  // Clicking the same section link twice does not change the address, so scroll again here.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#/home/"]');
+    if (a && a.getAttribute('href') === location.hash) go();
+  });
 
   // Initial load: parallel fetch config and check auth
   Promise.all([
@@ -540,6 +661,6 @@
     if (results[0]) S.config = results[0];
     if (results[1]) S.user = results[1];
     else if (S.token) { S.token = null; store.del('token'); }
-    render();
+    go();
   });
 })();
