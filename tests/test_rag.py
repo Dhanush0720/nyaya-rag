@@ -317,6 +317,8 @@ def test_http_api_flow():
     assert c.post("/api/auth/login", json={"email": em_a, "password": "nope-nope"}).status_code == 401
     token = c.post("/api/auth/login", json={"email": em_a, "password": "password123"}).json()["token"]
     h = {"Authorization": f"Bearer {token}"}
+    big = c.post("/api/documents", files={"file": ("big.txt", b"a" * (4 * 1024 * 1024 + 1))}, headers=h)
+    assert big.status_code == 413 and "4 MB" in big.json()["detail"]
     doc = c.post("/api/documents", data={"title": "Rental", "text": sample("hi")}, headers=h).json()
     ans = c.post(f"/api/documents/{doc['id']}/ask",
                  json={"question": "सुरक्षा जमा राशि कब लौटाई जाएगी?", "lang": "hi"}, headers=h)

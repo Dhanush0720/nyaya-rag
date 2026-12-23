@@ -183,7 +183,7 @@ def create_document(title: str = Form(""), lang: str = Form(""), doc_type: str =
     if file is not None and file.filename:
         data = file.file.read(settings.max_upload_bytes + 1)
         if len(data) > settings.max_upload_bytes:
-            raise HTTPException(413, "File is larger than 5 MB")
+            raise HTTPException(413, "File is larger than 4 MB")
         try:
             content = extract_text(file.filename, data)
         except ValueError as e:

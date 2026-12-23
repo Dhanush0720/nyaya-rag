@@ -44,7 +44,7 @@ class Settings:
     # Sends the codes over HTTPS instead, for hosts that block email ports (Render's free plan does).
     brevo_api_key: str = os.getenv("BREVO_API_KEY", "")
 
-    max_upload_bytes: int = 5 * 1024 * 1024
+    max_upload_bytes: int = 4 * 1024 * 1024  # Vercel refuses requests over about 4.5 MB
     max_chars: int = 300_000
 
 

@@ -558,7 +558,7 @@
     var paste = h('div', { class: 'field' }, [h('label', { for: 'd-text', text: t('orPaste') }), h('div', { class: 'sheet write' }, [h('span', { class: 'margin', 'aria-hidden': 'true', text: '1' }), text])]);
     var autoTitle = '';
     function picked() {
-      var f = file.files[0], big = f && f.size > 5 * 1024 * 1024;
+      var f = file.files[0], big = f && f.size > 4 * 1024 * 1024;
       if (big) { msg.textContent = t('tooBig'); file.value = ''; f = null; }
       msg.classList.toggle('hidden', !big);
       fileName.textContent = f ? f.name : '.txt, .pdf, .docx';

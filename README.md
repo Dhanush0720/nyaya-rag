@@ -126,7 +126,7 @@ flowchart LR
     E --> F[("Save document<br/>and clauses")]
 ```
 
-1. **Limits:** the app accepts files up to 5 MB and text up to 300,000 characters. The original file is not kept, only its text.
+1. **Limits:** the app accepts files up to 4 MB and text up to 300,000 characters. The original file is not kept, only its text.
 2. **Splitting:** text is cut where a line starts with a clause number such as `1.`, `2)`, `(a)` or `Clause 3`. A clause
    longer than 600 characters is cut again between sentences. Text with fewer than three clause numbers is packed into
    passages of about 600 characters, repeating one sentence between them.
@@ -387,7 +387,7 @@ Never commit `.env`. It is already in `.gitignore`.
    allowing `0.0.0.0/0`, so give the database user a strong password and access to this database only.
 4. A push to `main` updates the live site.
 
-Vercel refuses requests larger than about 4.5 MB, so files between 4.5 and 5 MB do not upload there.
+Vercel refuses requests larger than about 4.5 MB. The app's own limit is 4 MB, so users see a clear message instead.
 
 ### Render
 
