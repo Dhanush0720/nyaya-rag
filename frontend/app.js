@@ -283,11 +283,15 @@
     ]);
   }
 
+  // Written like the contracts in the app: numbered clauses, with the one that matters highlighted.
   function privacyView() {
     document.title = t('privacy') + ' | ClearArtham';
-    var kids = [h('h1', { text: t('privacy') }), h('p', { class: 'msg info', text: t('p0') })];
-    ['p1', 'p2', 'p3', 'p4'].forEach(function (k) { kids.push(h('h2', { text: t(k + 't') }), h('p', { text: t(k) })); });
-    return sitePage('prose', kids);
+    return sitePage('privacy', [
+      h('div', { class: 'privacy-top' }, [h('div', null, [h('h1', { text: t('privacy') }), h('p', null, [h('mark', { text: t('p0') })])])]),
+      h('ol', { class: 'privacy-page' }, ['p1', 'p2', 'p3', 'p4'].map(function (k, i) {
+        return h('li', null, [h('span', { class: 'no', 'aria-hidden': 'true', text: String(i + 1) }), h('div', null, [h('h2', { text: t(k + 't') }), h('p', { text: t(k) })])]);
+      }))
+    ]);
   }
   function sitePage(cls, kids) {
     return h('div', { class: 'site' }, [siteHeader(), h('main', { class: cls, id: 'main-content' }, kids), siteFooter()]);
