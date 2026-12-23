@@ -75,6 +75,11 @@ The runs continue where they stopped. Results are in `benchmark/results/`.
 The translations were made by Gemini and checked by a program for numbers and script. `benchmark/translation_review.xlsx`
 is for speakers of each language to check them.
 
+## Report and slides
+
+- [Project report](docs/Nyaya_RAG_Project_Report.pdf) ([Word](docs/Nyaya_RAG_Project_Report.docx))
+- [Presentation](docs/Nyaya_RAG_Presentation.pptx)
+
 ## Limits
 
 - Scanned PDFs and photos are not supported.

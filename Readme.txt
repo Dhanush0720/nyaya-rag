@@ -23,5 +23,6 @@ backend    server, search, answers, bias audit
 frontend   screens in 8 languages
 tests      automatic tests
 benchmark  test set, experiments and results
+docs       project report and presentation
 
 README.md has the full guide, including how to put the app on Render.
