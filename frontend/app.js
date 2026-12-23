@@ -70,18 +70,45 @@
     doc: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 2.5h7l3 3v12H5zM12 2.5v3h3M7.5 2.5v15"/></svg>',
     ask: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>',
     scale: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5v15M5 17.5h10M3.5 6h13M3.5 6L1.5 11h4zM16.5 6l-2 5h4z"/></svg>',
+    globe: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.2"/><path d="M2.8 10h14.4M10 2.8c4.2 4.4 4.2 10 0 14.4M10 2.8c-4.2 4.4-4.2 10 0 14.4"/></svg>',
+    eye: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10z"/><circle cx="10" cy="10" r="2.5"/></svg>',
+    eyeOff: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10z"/><path d="M3.5 16.5l13-13"/></svg>',
+    down: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l4 4 4-4"/></svg>',
     logout: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17H4V3h4M13 14l4-4-4-4M17 10H8"/></svg>'
   };
   function icon(svg) { var s = h('span', { 'aria-hidden': 'true', class: 'icon' }); s.innerHTML = svg; return s; }
 
-  function langSelect(cls) {
-    var sel = h('select', { 'aria-label': t('uiLang'), onchange: function (e) { setLang(e.target.value); } },
-      window.LANGS.map(function (l) { return h('option', { value: l[0], text: l[1], selected: l[0] === S.lang }); }));
-    if (cls) sel.className = cls;
-    return sel;
+  // Language menu: arrow keys move, Enter chooses, Escape closes.
+  var IN_ENGLISH = { hi: 'Hindi', te: 'Telugu', ta: 'Tamil', kn: 'Kannada', ml: 'Malayalam', bn: 'Bengali', mr: 'Marathi' };
+  function langMenu() {
+    var items = window.LANGS.map(function (l) {
+      return h('button', { type: 'button', role: 'menuitemradio', tabindex: '-1', lang: l[0], 'aria-checked': String(l[0] === S.lang), onclick: function () {
+        setLang(l[0]);
+        var again = document.querySelector('.lang-btn'); if (again) again.focus();
+      } }, [h('span', { class: 'lang-own', text: l[1] }), IN_ENGLISH[l[0]] ? h('span', { class: 'lang-en', lang: 'en', text: IN_ENGLISH[l[0]] }) : null]);
+    });
+    var list = h('div', { class: 'lang-list', role: 'menu', 'aria-label': t('uiLang'), hidden: true }, items);
+    var btn = h('button', { class: 'lang-btn', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('uiLang') + ': ' + LABEL[S.lang], onclick: function () { open(list.hidden); } },
+      [icon(ICON.globe), h('span', { class: 'lang-now', text: LABEL[S.lang] }), icon(ICON.down)]);
+    function outside(e) { if (!box.contains(e.target)) open(false); }
+    function open(yes) {
+      list.hidden = !yes; btn.setAttribute('aria-expanded', String(yes));
+      document[yes ? 'addEventListener' : 'removeEventListener']('pointerdown', outside);
+      if (yes) items.filter(function (x) { return x.getAttribute('aria-checked') === 'true'; })[0].focus();
+    }
+    var box = h('div', { class: 'lang-menu', onkeydown: function (e) {
+      if (e.key === 'ArrowDown' && list.hidden) { e.preventDefault(); open(true); return; }
+      if (list.hidden) return;
+      var at = items.indexOf(document.activeElement), n = items.length;
+      var to = { ArrowDown: (at + 1) % n, ArrowUp: (at - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (to != null) { e.preventDefault(); items[to].focus(); }
+      else if (e.key === 'Escape') { open(false); btn.focus(); }
+      else if (e.key === 'Tab') open(false);
+    } }, [btn, list]);
+    return box;
   }
 
-  function brand() { return h('a', { class: 'brand', href: S.token ? '#/dashboard' : '#/home' }, [h('img', { class: 'brand-mark', src: '/favicon.svg', alt: '', width: '32', height: '32' }), 'ClearArtham']); }
+  function brand() { return h('a', { class: 'brand', href: S.token ? '#/dashboard' : '#/home' }, [h('img', { class: 'brand-mark', src: '/favicon.svg?v=2', alt: '', width: '32', height: '32' }), 'ClearArtham']); }
   function loading() { return h('p', { class: 'working', role: 'status', text: t('working') }); }
   function errorBox(e, retry) {
     return h('div', { class: 'msg err', role: 'alert' }, [h('span', { text: e.message }), retry ? h('button', { class: 'btn secondary small', type: 'button', text: t('retry'), onclick: retry }) : null]);
@@ -97,16 +124,41 @@
     return h('a', { href: href, class: cls, text: text, target: out ? '_blank' : false, rel: out ? 'noopener' : false });
   }
   function docLine(no, text) {
-    return h('div', { class: 'line' }, [h('span', { class: 'margin' }, [h('span', { class: 'no', text: no })]), h('span', { class: 'clause', text: text })]);
+    return h('div', { class: 'line' }, [h('span', { class: 'margin' }, [h('span', { class: 'no', text: no })]), h('span', { class: 'clause' }, [h('span', { class: 'ink', text: text })])]);
+  }
+
+  // One contract sentence, and the same sentence with only the name changed.
+  var SWAP = { en: ['Ramesh', 'Rahim'], hi: ['रमेश', 'रहीम'], te: ['రమేష్', 'రహీమ్'], ta: ['ரமேஷ்', 'ரஹீம்'], kn: ['ರಮೇಶ್', 'ರಹೀಮ್'], ml: ['രമേശ്', 'റഹീം'], bn: ['রমেশ', 'রহিম'], mr: ['रमेश', 'रहीम'] };
+  function swapDemo() {
+    var open = window.SAMPLE[S.lang].open, pair = SWAP[S.lang], at = open.indexOf(pair[0]);
+    return h('div', { class: 'demo-swap' }, pair.map(function (name) {
+      return h('p', null, at < 0 ? [name] : [open.slice(0, at), h('mark', { text: name }), open.slice(at + pair[0].length)]);
+    }));
+  }
+  // Small pictures of the real screens, made from the sample contract.
+  function demoSummary() {
+    var c = window.SAMPLE[S.lang].clauses;
+    return h('p', { class: 'answer' }, [0, 3].reduce(function (kids, i) { return kids.concat([c[i] + ' ', h('span', { class: 'cite', text: String(i + 1) }), ' ']); }, []));
+  }
+  function demoReview() {
+    var c = window.SAMPLE[S.lang].clauses;
+    return h('div', null, [[4, 'high'], [6, 'medium'], [0, 'low']].map(function (x) {
+      return h('div', { class: 'demo-risk ' + x[1] }, [h('span', { class: 'cite', text: String(x[0] + 1) }), h('span', { text: c[x[0]] }), h('span', { class: 'risk', text: t('risk_' + x[1]) })]);
+    }));
+  }
+  function demoNumber() {
+    var c = window.SAMPLE[S.lang].clauses[0], m = /[\d,]{4,}|[०-९]{4,}|[০-৯]{4,}/.exec(c), right = m ? m[0] : '', wrong = right.replace(/[5५৫]/, function (d) { return { '5': '8', '५': '८', '৫': '৮' }[d]; });
+    return h('div', null, [h('p', { class: 'answer', text: c.replace(right, wrong) }), h('p', { class: 'msg err', text: t('checkNumbers') + ' ' + wrong })]);
   }
 
   function siteHeader() {
+    var onSignin = location.hash && !/^#\/(home|privacy|register)/.test(location.hash);
     return h('header', { class: 'site-top' }, [
       brand(),
       h('nav', { 'aria-label': 'Main' }, [link('#/home/how', t('nHow')), link('#/home/languages', t('langCount')), link('#/home/tested', t('nTested'))]),
       h('div', { class: 'account' }, [
-        langSelect('lang-select'),
-        S.token ? link('#/dashboard', t('dashboard'), 'btn small') : link('#/signin', t('signin'), 'btn small')
+        langMenu(),
+        S.token ? h('a', { class: 'btn ghost small to-app', href: '#/dashboard', 'aria-label': t('dashboard') }, [icon(ICON.home), h('span', { text: t('dashboard') })]) : onSignin ? null : link('#/signin', t('signin'), 'btn ghost small')
       ])
     ]);
   }
@@ -116,9 +168,7 @@
     return h('footer', { class: 'site-foot' }, [
       h('div', { class: 'foot-cols' }, [
         h('div', { class: 'foot-about' }, [
-          brand(),
-          h('p', { text: t('by') }),
-          h('p', { text: 'Ramachandra College of Engineering' })
+          brand()
         ]),
         col(t('cApp'), [link('#/home/how', t('nHow')), link('#/home/tested', t('nTested'))].concat(S.token
           ? [link('#/dashboard', t('dashboard')), link('#/documents', t('documents'))]
@@ -136,11 +186,13 @@
     ]);
   }
 
+  function docHead(doc) { return [h('p', { class: 'sheet-title', text: doc.title }), h('p', { class: 'sheet-open', text: doc.open })]; }
+
   // A contract in another language, and real questions from the test set. Choosing one marks its clause.
   function sampleDesk() {
     var mine = window.SAMPLE[S.lang], docLang = S.lang === 'te' ? 'en' : 'te', doc = window.SAMPLE[docLang];
     var lines = doc.clauses.map(function (c, i) { return docLine(String(i + 1), c); });
-    var sheet = h('div', { class: 'sheet', lang: docLang, tabindex: '0', role: 'region', 'aria-label': doc.title }, [docLine('', doc.title), docLine('', doc.open)].concat(lines));
+    var sheet = h('div', { class: 'sheet', lang: docLang, role: 'region', 'aria-label': doc.title }, docHead(doc).concat(lines));
     var out = h('div', { class: 'sample-answer', 'aria-live': 'polite' });
     var asks = mine.ask.map(function (q) {
       return h('button', { type: 'button', text: q[0], onclick: function () { choose(q); } });
@@ -150,9 +202,8 @@
       lines.forEach(function (l, i) { l.classList.toggle('used', i === q[1]); l.classList.toggle('now', i === q[1]); });
       if (q[1] == null) { out.replaceChildren(h('p', { class: 'msg info', text: t('notFound') })); return; }
       var line = lines[q[1]];
-      function toLine() { sheet.scrollTo({ top: line.offsetTop - sheet.clientHeight / 2 + line.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+      function toLine() { line.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
       out.replaceChildren(h('p', { class: 'answer' }, [mine.clauses[q[1]] + ' ', h('button', { class: 'cite', type: 'button', text: String(q[1] + 1), 'aria-label': t('sources') + ' ' + (q[1] + 1), onclick: toLine })]));
-      if (sheet.isConnected) toLine();
     }
     choose(mine.ask[0]);
     return h('div', { class: 'sample' }, [
@@ -161,29 +212,72 @@
     ]);
   }
 
+  // The hero reads a contract aloud, so to speak: each clause arrives in another script and the
+  // highlighter sweeps over it, leaving the same clause in the visitor's language.
+  var PAUSE = { en: 'Pause animation', hi: 'एनिमेशन रोकें', te: 'యానిమేషన్ ఆపండి', ta: 'அசைவை நிறுத்து', kn: 'ಅನಿಮೇಷನ್ ನಿಲ್ಲಿಸಿ', ml: 'ആനിമേഷൻ നിർത്തുക', bn: 'অ্যানিমেশন থামান', mr: 'अ‍ॅनिमेशन थांबवा' };
+  function heroStory() {
+    var mine = window.SAMPLE[S.lang].clauses, still = matchMedia('(prefers-reduced-motion: reduce)').matches, paused = still, i = 0, timer;
+    var others = window.LANGS.map(function (l) { return l[0]; }).filter(function (l) { return l !== S.lang; });
+    function from(n) { return others[(n * 3 + 1) % others.length]; }
+    function pair(cls, n, marked) {
+      function side(c, lang) {
+        return h('span', { class: c, lang: lang }, [marked ? h('span', { class: 'swap-lang', text: LABEL[lang] }) : null, h('span', { class: 'swap-words', text: window.SAMPLE[lang].clauses[n] })]);
+      }
+      return h('div', { class: 'wipe ' + cls }, [side('was', from(n)), side('is', S.lang)]);
+    }
+    var rows = mine.map(function (c, n) { return pair('hero-row', n); });
+    // The short clauses are read out one by one; the long ones change only in the background.
+    var STEPS = [[0, 2], [3], [1, 4], [6], [7, 5]];
+    // Every clause is laid out unseen in the same place, so the page never jumps when a longer one arrives.
+    var live = h('div', { class: 'hero-live', 'aria-hidden': 'true' }, STEPS.map(function (x) { var p = pair('hero-now', x[0], true); p.classList.add('size'); return p; }));
+    var stop = h('button', { class: 'hero-pause', type: 'button', 'aria-label': PAUSE[S.lang], title: PAUSE[S.lang], 'aria-pressed': 'false', onclick: function () {
+      paused = !paused; stop.setAttribute('aria-pressed', String(paused)); clearTimeout(timer); if (!paused) next();
+    } });
+    function show(n) { var p = pair('hero-now', n, true); var old = live.querySelector('.hero-now:not(.size)'); if (old) old.remove(); live.appendChild(p); return p; }
+    function next() {
+      if (i === STEPS.length) { i = 0; rows.forEach(function (x) { x.classList.remove('done'); }); }
+      var step = STEPS[i++], p = show(step[0]);
+      timer = setTimeout(function () {
+        p.classList.add('done'); step.forEach(function (n) { rows[n].classList.add('done'); });
+        timer = setTimeout(wait, 3000);
+      }, 1500);
+    }
+    function wait() { if (!live.isConnected) return; if (document.hidden) timer = setTimeout(wait, 1000); else next(); }
+    if (still) { show(0).classList.add('done'); } else next();
+    return { rows: h('div', { class: 'hero-rows', 'aria-hidden': 'true' }, rows), live: h('div', { class: 'hero-story' }, [live, still ? null : stop]) };
+  }
+
   function homeView() {
+    var story = heroStory();
     document.title = 'ClearArtham | ' + t('headline');
     function step(title, text) { return h('li', null, [h('h3', { text: title }), h('p', { text: text })]); }
-    function does(title, text) { return h('div', null, [h('dt', { text: title }), h('dd', { text: text })]); }
+    function does(title, text, demo) { return h('li', null, [h('div', { class: 'demo' }, [demo]), h('h3', { text: title }), h('p', { text: text })]); }
     function result(text, value) { return h('tr', null, [h('th', { scope: 'row', text: text }), h('td', { text: value })]); }
     return sitePage('home', [
       h('section', { class: 'hero' }, [
+        story.rows,
         h('div', null, [h('h1', { text: t('headline') }), h('p', { class: 'lede', text: t('sub') })]),
-        h('div', { class: 'hero-do' }, [S.token ? link('#/dashboard', t('dashboard'), 'btn') : link('#/register', t('register'), 'btn'), link('#/home/how', t('nHow'), 'btn secondary')])
+        h('div', { class: 'hero-do' }, [S.token ? link('#/dashboard', t('dashboard'), 'btn') : link('#/register', t('register'), 'btn'), link('#/home/how', t('nHow'), 'btn ghost')]),
+        story.live
       ]),
       sampleDesk(),
       h('section', { class: 'band', id: 'how' }, [h('h2', { text: t('nHow') }), h('ol', { class: 'steps' }, [
         step(t('upload'), t('s1')), step(t('question'), t('s2')), step(t('s3t'), t('s3'))
       ])]),
-      h('section', { class: 'band', id: 'does' }, [h('h2', { text: t('also') }), h('dl', { class: 'does' }, [
-        does(t('summary'), t('fSum')), does(t('review'), t('fRev')), does(t('numT'), t('fNum')), does(t('audit'), t('auditSub'))
+      h('section', { class: 'band', id: 'does' }, [h('h2', { text: t('also') }), h('ul', { class: 'does' }, [
+        does(t('review'), t('fRev'), demoReview()), does(t('summary'), t('fSum'), demoSummary()),
+        does(t('numT'), t('fNum'), demoNumber()), does(t('audit'), t('auditSub'), swapDemo())
       ])]),
-      // The same clause in every interface language. Choosing a line switches the site to it.
-      h('section', { class: 'band', id: 'languages' }, [h('h2', { text: t('langCount') }), h('div', { class: 'sheet pick', role: 'radiogroup', 'aria-label': t('uiLang') }, window.LANGS.map(function (l) {
-        return h('button', { class: 'line', type: 'button', role: 'radio', 'aria-checked': String(l[0] === S.lang), lang: l[0], onclick: function () { setLang(l[0]); } }, [
-          h('span', { class: 'margin', text: l[1] }), h('span', { class: 'clause', text: window.SAMPLE[l[0]].clauses[1] })
-        ]);
-      }))]),
+      // Each language in its own script. Choosing one switches the site, and the clause below, to it.
+      h('section', { class: 'band', id: 'languages' }, [h('h2', { text: t('langCount') }), h('div', null, [
+        h('div', { class: 'scripts', role: 'group', 'aria-label': t('uiLang') }, window.LANGS.map(function (l) {
+          return h('button', { type: 'button', lang: l[0], 'aria-pressed': String(l[0] === S.lang), onclick: function () {
+            setLang(l[0]);
+            var again = document.querySelector('.scripts [lang="' + l[0] + '"]'); if (again) again.focus({ preventScroll: true });
+          } }, [h('span', { text: l[1] })]);
+        })),
+        h('p', { class: 'scripts-line', text: window.SAMPLE[S.lang].clauses[1] })
+      ])]),
       h('section', { class: 'band', id: 'tested' }, [h('h2', { text: t('nTested') }), h('div', null, [
         h('table', { class: 'results' }, [h('caption', { text: t('rT') }), h('tbody', null, [result(t('r1'), '96.6%'), result(t('r2'), '97.9%'), result(t('r3'), '80 / 80'), result(t('r4'), '40 / 40')])]),
         h('p', { class: 'muted', text: t('rN') }),
@@ -207,6 +301,17 @@
     S.authMode = mode; S.notice = '';
     var at = mode === 'register' ? '#/register' : '#/signin';
     if (location.hash === at) render(); else location.hash = at;
+  }
+
+  // Password box with a button that shows what was typed. "extra" sits beside the label.
+  var SHOW_PW = { en: 'Show password', hi: 'पासवर्ड दिखाएँ', te: 'పాస్‌వర్డ్ చూపించు', ta: 'கடவுச்சொல்லைக் காட்டு', kn: 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ', ml: 'പാസ്‌വേഡ് കാണിക്കുക', bn: 'পাসওয়ার্ড দেখান', mr: 'पासवर्ड दाखवा' };
+  function passField(input, label, extra) {
+    var eye = h('button', { class: 'pw-eye', type: 'button', 'aria-label': SHOW_PW[S.lang], title: SHOW_PW[S.lang], 'aria-pressed': 'false', onclick: function () {
+      var shown = input.type === 'password';
+      input.type = shown ? 'text' : 'password'; eye.setAttribute('aria-pressed', String(shown));
+      eye.replaceChildren(icon(shown ? ICON.eyeOff : ICON.eye));
+    } }, [icon(ICON.eye)]);
+    return h('div', { class: 'field pw' }, [h('label', { for: input.id, text: label }), h('div', { class: 'pw-box' }, [input, eye]), extra]);
   }
 
   // 'forgot' asks for the email; 'reset' asks for the emailed code and a new password.
@@ -249,7 +354,7 @@
     } }, [
       h('div', { class: 'msg note', role: 'status', text: t('codeSent') }),
       h('div', { class: 'field' }, [h('label', { for: 'f-code', text: t('code') }), code]),
-      h('div', { class: 'field' }, [h('label', { for: 'f-pass', text: t('newPassword') }), pass]),
+      passField(pass, t('newPassword')),
       err, btn, resend
     ]);
   }
@@ -275,8 +380,7 @@
     } }, [
       reg ? h('div', { class: 'field' }, [h('label', { for: 'f-name', text: t('name') }), nameF]) : null,
       h('div', { class: 'field' }, [h('label', { for: 'f-email', text: t('email') }), email]),
-      h('div', { class: 'field' }, [h('label', { for: 'f-pass', text: reg ? t('newPassword') : t('password') }), pass]),
-      reg ? null : h('button', { class: 'link-btn', type: 'button', text: t('forgot'), onclick: function () { S.resetEmail = email.value.trim(); setAuthMode('forgot'); } }),
+      passField(pass, reg ? t('newPassword') : t('password'), reg ? null : h('button', { class: 'link-btn', type: 'button', text: t('forgot'), onclick: function () { S.resetEmail = email.value.trim(); setAuthMode('forgot'); } })),
       S.notice ? h('div', { class: 'msg good', role: 'status', text: S.notice }) : null,
       err, btn
     ]);
@@ -287,13 +391,14 @@
       onclick: function () { setAuthMode(reg || resetting ? 'signin' : 'register'); }
     });
 
-    return sitePage('form-side', [
+    var story = heroStory();
+    return sitePage('auth', [story.rows, h('div', { class: 'auth-side' }, [h('p', { class: 'auth-line', text: t('headline') }), story.live]), h('div', { class: 'auth-card' }, [
       h('h1', { text: resetting ? t('resetPw') : reg ? t('register') : t('signin') }),
       resetting ? h('p', { class: 'muted', text: S.authMode === 'reset' ? S.resetEmail : t('forgotSub') }) : null,
       form,
-      toggleBtn,
-      reg ? h('p', { class: 'muted small-text' }, [t('p0') + ' ', link('#/privacy', t('privacy'))]) : null
-    ]);
+      reg ? h('p', { class: 'muted small-text' }, [t('p0') + ' ', link('#/privacy', t('privacy'))]) : null,
+      h('p', { class: 'auth-other' }, [toggleBtn])
+    ])]);
   }
 
   // ---- shell ---------------------------------------------------------
@@ -311,7 +416,7 @@
         brand(),
         h('div', { class: 'account' }, [
           h('span', { class: 'who', text: S.user ? S.user.email : '' }),
-          langSelect('lang-select'),
+          langMenu(),
           h('button', { class: 'signout', type: 'button', 'aria-label': t('signout'), title: t('signout'), onclick: signOut }, [icon(ICON.logout)])
         ]),
         tabs
@@ -352,7 +457,7 @@
   }
   function blankPage() {
     return h('li', null, [h('a', { class: 'doc-page blank', href: '#/documents' }, [
-      h('span', { class: 'paper', 'aria-hidden': 'true' }, [h('span', { class: 'line' }, [h('span', { class: 'margin', text: '1' }), h('span', { class: 'clause' })])]),
+      h('span', { class: 'paper', 'aria-hidden': 'true' }, [icon(ICON.doc)]),
       h('span', { class: 'doc-title', text: t('upload') })
     ])]);
   }
@@ -381,11 +486,12 @@
     var title = h('input', { class: 'input', id: 'd-title', maxlength: '200', placeholder: t('titleHint') });
     var type = h('input', { class: 'input', id: 'd-type', maxlength: '60', placeholder: t('typeHint') });
     var lang = h('select', { class: 'input', id: 'd-lang' }, [h('option', { value: '', text: t('auto') })].concat(DOC_LANGS.map(function (c) { return h('option', { value: c, text: LABEL[c] || c }); })));
-    var file = h('input', { class: 'input', id: 'd-file', type: 'file', accept: '.txt,.pdf,.docx' });
+    var file = h('input', { id: 'd-file', type: 'file', accept: '.txt,.pdf,.docx' });
     var text = h('textarea', { id: 'd-text', rows: '9' });
     var btn = h('button', { class: 'btn', type: 'submit' }, [h('span', { text: t('add') })]);
     var list = h('div', null, [loading()]);
 
+    var fileName = h('span', { class: 'drop-name', text: '.txt, .pdf, .docx' });
     // Client-side file validation
     file.addEventListener('change', function () {
       if (file.files[0] && file.files[0].size > 5 * 1024 * 1024) {
@@ -395,12 +501,13 @@
       } else {
         msg.classList.add('hidden');
       }
+      fileName.textContent = file.files[0] ? file.files[0].name : '.txt, .pdf, .docx';
     });
 
     function loadList() {
       api('GET', '/api/documents').then(function (docs) {
         if (!docs.length) { list.replaceChildren(emptyState(t('none'))); return; }
-        list.replaceChildren(h('div', { class: 'table-wrap' }, [h('table', null, [
+        list.replaceChildren(h('div', { class: 'table-wrap' }, [h('table', { class: 'doc-table' }, [
           h('thead', null, [h('tr', null, [
             h('th', { scope: 'col', text: t('documents') }),
             h('th', { scope: 'col', text: t('language') }),
@@ -432,7 +539,7 @@
         .catch(function (x) { msg.textContent = x.message; msg.classList.remove('hidden'); btn.disabled = false; btn.querySelector('span').textContent = t('add'); });
     } }, [
       h('h2', { text: t('upload') }),
-      h('div', { class: 'field' }, [h('label', { for: 'd-file', text: t('chooseFile') }), file]),
+      h('div', { class: 'drop' }, [icon(ICON.doc), h('label', { for: 'd-file', text: t('chooseFile').replace(/\s*\(.*\)\s*$/, '') }), fileName, file]),
       h('div', { class: 'field' }, [h('label', { for: 'd-text', text: t('orPaste') }), h('div', { class: 'sheet write' }, [h('span', { class: 'margin', 'aria-hidden': 'true', text: '1' }), text])]),
       h('div', { class: 'field' }, [h('label', { for: 'd-title', text: t('docTitle') }), title]),
       h('div', { class: 'pair' }, [
@@ -469,7 +576,7 @@
       labels[p.idx] = m ? m[1] : numbered ? '¶' : String(i + 1);
       var el = h('div', { class: 'line', tabindex: '-1' }, [
         h('span', { class: 'margin' }, [h('span', { class: 'no', text: labels[p.idx] })]),
-        h('span', { class: 'clause', text: m ? m[2] : p.text })
+        h('span', { class: 'clause' }, [h('span', { class: 'ink', text: m ? m[2] : p.text })])
       ]);
       lines[p.idx] = el;
       return el;
@@ -566,7 +673,7 @@
   // ---- audit ---------------------------------------------------------
   function auditView() {
     var box = h('div', { class: 'stack', 'aria-live': 'polite' }, [
-      emptyState(t('runFirst'))
+      h('section', { class: 'audit-first' }, [h('p', { text: t('runFirst') }), swapDemo()])
     ]);
     var btn = h('button', { class: 'btn', type: 'button' }, [h('span', { text: t('runAudit') })]);
 
