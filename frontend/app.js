@@ -464,20 +464,84 @@
   function deskOf(docs) { return h('ul', { class: 'pages' }, [blankPage()].concat(docs.map(pageOf))); }
 
   // ---- dashboard -----------------------------------------------------
+  // The latest document is open on the desk, ready to work on; older ones are listed below it.
+  function clauseLines(ps, max) {
+    return ps.slice(0, max).map(function (p, i) { var m = CLAUSE_NO.exec(p.text); return docLine(m ? m[1] : ps.some(function (x) { return CLAUSE_NO.test(x.text); }) ? '' : String(i + 1), m ? m[2] : p.text); });
+  }
+  function added(d) {
+    var when = new Date(typeof d.created === 'number' ? d.created * 1000 : d.created);
+    return isNaN(when) ? '' : when.toLocaleDateString(S.lang + '-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function dashNow(d) {
+    var page = h('a', { class: 'sheet', href: '#/ask/' + d.id, lang: d.lang, tabindex: '-1', 'aria-hidden': 'true' });
+    api('GET', '/api/documents/' + d.id + '/passages').then(function (ps) { fill(page, clauseLines(ps, 6)); }).catch(function () {});
+    // The Ask page picks this up once and starts the work, so nothing runs again on reload.
+    function start(action, text) { S.pending = { id: d.id, action: action, text: text }; location.hash = '#/ask/' + d.id; }
+    var q = h('input', { class: 'input', id: 'dash-q', maxlength: '1000', autocomplete: 'off' });
+    return h('section', { class: 'dash-now' }, [
+      h('div', { class: 'dash-do' }, [
+        h('div', null, [
+          h('h2', { lang: d.lang }, [h('a', { href: '#/ask/' + d.id, text: d.title })]),
+          h('p', { class: 'dash-meta' }, [h('span', { text: LABEL[d.lang] || d.lang }), h('span', { text: added(d) })])
+        ]),
+        h('form', { class: 'field', onsubmit: function (e) { e.preventDefault(); var text = q.value.trim(); if (text) start('ask', text); else q.focus(); } }, [
+          h('label', { for: 'dash-q', text: t('question') }),
+          h('div', { class: 'ask-row' }, [q, h('button', { class: 'btn', type: 'submit', text: t('send') })])
+        ]),
+        h('div', { class: 'dash-tools' }, [
+          h('button', { class: 'btn secondary', type: 'button', text: t('summarize'), onclick: function () { start('summarize'); } }),
+          h('button', { class: 'btn secondary', type: 'button', text: t('review'), onclick: function () { start('review'); } })
+        ])
+      ]),
+      h('div', { class: 'dash-doc' }, [page])
+    ]);
+  }
+  function dashEmpty() {
+    var doc = window.SAMPLE[S.lang];
+    return h('section', { class: 'dash-now' }, [
+      h('div', { class: 'dash-do' }, [
+        h('h2', { text: t('none') }), h('p', { class: 'dash-lead', text: t('sub') }),
+        h('div', { class: 'dash-tools' }, [link('#/documents', t('upload'), 'btn')])
+      ]),
+      h('div', { class: 'dash-doc', 'aria-hidden': 'true' }, [h('p', { class: 'muted small-text', text: t('sample') }),
+        h('div', { class: 'sheet' }, docHead(doc).concat(doc.clauses.slice(0, 4).map(function (c, i) { return docLine(String(i + 1), c); })))])
+    ]);
+  }
+  function dashRow(d) {
+    var first = h('span', { class: 'row-clause', lang: d.lang, 'aria-hidden': 'true', text: '\u00a0' });
+    api('GET', '/api/documents/' + d.id + '/passages').then(function (ps) {
+      var p = ps.filter(function (x) { return CLAUSE_NO.test(x.text); })[0] || ps[0];
+      if (p) first.textContent = p.text.replace(CLAUSE_NO, '$2').slice(0, 220);
+    }).catch(function () {});
+    return h('li', null, [h('a', { href: '#/ask/' + d.id }, [
+      h('span', { class: 'row-title', lang: d.lang, text: d.title }), h('span', { class: 'row-lang', text: LABEL[d.lang] || d.lang }),
+      first, h('span', { class: 'row-date', text: added(d) })
+    ])]);
+  }
   function dashboardView() {
-    var box = h('div', { class: 'stack', 'aria-live': 'polite' }, [loading()]);
+    var box = h('div', { class: 'dash', 'aria-live': 'polite' }, [loading()]);
     api('GET', '/api/stats').then(function (s) {
+      var docs = s.recent || [], most = s.by_language.length ? s.by_language[0].count : 1;
       function fact(n, label) { return h('div', null, [h('dt', { text: label }), h('dd', { text: String(n) })]); }
+      if (!docs.length) { fill(box, [modeNote(), dashEmpty()]); return; }
       fill(box, [
-        modeNote(),
-        deskOf(s.recent || []),
-        s.documents ? h('dl', { class: 'facts' }, [
-          fact(s.documents, t('docsCount')), fact(s.languages, t('langCount')), fact(s.summaries, t('sumCount')),
-          s.grounded_pct == null ? null : fact(s.grounded_pct + '%', t('grounded'))
-        ]) : null
+        modeNote(), dashNow(docs[0]),
+        h('div', { class: 'dash-rest' }, [
+          docs.length > 1 ? h('section', null, [h('h2', { text: t('recent') }), h('ul', { class: 'rows' }, docs.slice(1).map(dashRow))]) : null,
+          h('section', { class: 'dash-side' }, [
+            h('h2', { text: t('byLang') }),
+            h('ul', { class: 'lang-bars' }, s.by_language.map(function (x) {
+              return h('li', null, [h('span', { lang: x.lang, text: LABEL[x.lang] || x.lang }), h('span', { class: 'bar', 'aria-hidden': 'true' }, [h('i', { style: 'width:' + 100 * x.count / most + '%' })]), h('span', { class: 'n', text: String(x.count) })]);
+            })),
+            h('dl', { class: 'dash-facts' }, [
+              fact(s.documents, t('docsCount')), fact(s.summaries, t('sumCount')),
+              s.grounded_pct == null ? null : fact(s.grounded_pct + '%', t('grounded'))
+            ])
+          ])
+        ])
       ]);
     }).catch(function (e) { box.replaceChildren(errorBox(e, render)); });
-    return [h('h1', { text: t('recent') }), box];
+    return [h('div', { class: 'dash-head' }, [h('h1', { text: t('dashboard') }), link('#/documents', t('upload'), 'btn')]), box];
   }
 
   // ---- documents -----------------------------------------------------
@@ -562,7 +626,7 @@
   }
 
   function workspaceView(docId) {
-    var ansLang = S.lang;
+    var ansLang = S.lang, todo = S.pending; S.pending = null;
     var out = h('div', { class: 'stack', 'aria-live': 'polite' });
     var desk = h('div', { class: 'stack' }, [loading()]);
     var sheet = h('div', { class: 'sheet', tabindex: '0', role: 'region', 'aria-label': t('sources') });
@@ -655,6 +719,10 @@
           out
         ])
       ]));
+      if (todo && todo.id === doc.id) {
+        if (todo.action === 'ask') { q.value = todo.text; form.requestSubmit(); }
+        else (todo.action === 'review' ? revBtn : sumBtn).click();
+      }
     }
 
     api('GET', '/api/documents').then(function (docs) {
