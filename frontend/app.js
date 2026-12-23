@@ -14,7 +14,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
-  var S = { lang: store.get('lang') || 'en', token: store.get('token'), user: null, config: null, authMode: 'signin', resetEmail: '', resendAt: 0, notice: '' };
+  var S = { log: {}, lang: store.get('lang') || 'en', token: store.get('token'), user: null, config: null, authMode: 'signin', resetEmail: '', resendAt: 0, notice: '' };
   if (!window.I18N[S.lang]) S.lang = 'en';
 
   function t(key) { return (window.I18N[S.lang] && window.I18N[S.lang][key]) || window.I18N.en[key] || key; }
@@ -62,7 +62,7 @@
     document.documentElement.lang = code;
     render();
   }
-  function signOut() { S.token = null; S.user = null; S.authMode = 'signin'; S.notice = ''; store.del('token'); location.hash = ''; render(); }
+  function signOut() { S.token = null; S.log = {}; S.user = null; S.authMode = 'signin'; S.notice = ''; store.del('token'); location.hash = ''; render(); }
 
   // --- SVG Icons (static strings only) ---
   var ICON = {
@@ -112,9 +112,6 @@
   function loading() { return h('p', { class: 'working', role: 'status', text: t('working') }); }
   function errorBox(e, retry) {
     return h('div', { class: 'msg err', role: 'alert' }, [h('span', { text: e.message }), retry ? h('button', { class: 'btn secondary small', type: 'button', text: t('retry'), onclick: retry }) : null]);
-  }
-  function emptyState(msg, actionText, actionHref) {
-    return h('div', { class: 'empty' }, [h('p', { text: msg }), actionText ? h('a', { class: 'btn', href: actionHref, text: actionText }) : null]);
   }
 
   // ---- public pages ----------------------------------------------------
@@ -426,13 +423,6 @@
     ]);
   }
 
-  function pct(v) { return v == null ? '–' : Math.round(v * 100); }
-  function bar(v) {
-    return h('div', { class: 'bar-row', role: 'progressbar', 'aria-valuenow': String(pct(v)), 'aria-valuemin': '0', 'aria-valuemax': '100' }, [
-      h('div', { class: 'bar' }, [h('i', { style: 'width:' + Math.max(0, Math.min(100, (v || 0) * 100)) + '%' })]),
-      h('span', { class: 'bar-label', text: v == null ? '–' : pct(v) + '%' })
-    ]);
-  }
   function modeNote() {
     return S.config && S.config.mode !== 'gemini' ? h('div', { class: 'msg note', text: t('offlineNote') }) : null;
   }
@@ -639,14 +629,25 @@
     });
   }
 
+  var HINT = {
+    en: 'Answers appear here. Press a yellow number to see its clause on the page.',
+    hi: 'उत्तर यहाँ दिखेंगे। पृष्ठ पर संबंधित धारा देखने के लिए पीली संख्या दबाएँ।',
+    te: 'జవాబులు ఇక్కడ కనిపిస్తాయి. పేజీలో ఆ నిబంధనను చూడటానికి పసుపు సంఖ్యను నొక్కండి.',
+    ta: 'பதில்கள் இங்கே தோன்றும். பக்கத்தில் அந்தப் பிரிவைக் காண மஞ்சள் எண்ணை அழுத்தவும்.',
+    kn: 'ಉತ್ತರಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ. ಪುಟದಲ್ಲಿ ಆ ಷರತ್ತನ್ನು ನೋಡಲು ಹಳದಿ ಸಂಖ್ಯೆಯನ್ನು ಒತ್ತಿ.',
+    ml: 'ഉത്തരങ്ങൾ ഇവിടെ കാണാം. പേജിൽ ആ വ്യവസ്ഥ കാണാൻ മഞ്ഞ നമ്പർ അമർത്തുക.',
+    bn: 'উত্তর এখানে দেখা যাবে। পৃষ্ঠায় সেই ধারা দেখতে হলুদ সংখ্যায় চাপ দিন।',
+    mr: 'उत्तरे येथे दिसतील. पृष्ठावर ते कलम पाहण्यासाठी पिवळा क्रमांक दाबा.'
+  };
   function workspaceView(docId) {
     var ansLang = S.lang, todo = S.pending; S.pending = null;
-    var out = h('div', { class: 'stack', 'aria-live': 'polite' });
+    // Answers stay until sign-out or reload, so changing page or language does not cost another Gemini request.
+    var log = docId ? (S.log[docId] = S.log[docId] || []) : [];
+    var out = h('div', { class: 'log', 'aria-live': 'polite' });
     var desk = h('div', { class: 'stack' }, [loading()]);
     var sheet = h('div', { class: 'sheet', tabindex: '0', role: 'region', 'aria-label': t('sources') });
     var lines = {};   // passage index in the document -> its line on the sheet
     var labels = {};  // passage index -> what its margin shows
-    var cited = {};   // citation number in the current answer -> passage index
 
     function lineFor(p, i, all) {
       var m = CLAUSE_NO.exec(p.text);
@@ -659,94 +660,121 @@
       lines[p.idx] = el;
       return el;
     }
-    function mark(passages, used) {
-      cited = {};
-      Object.keys(lines).forEach(function (i) { lines[i].classList.remove('used', 'now'); });
-      passages.forEach(function (p) {
-        cited[p.n] = p.idx;
-        if (lines[p.idx] && used[p.n]) lines[p.idx].classList.add('used');
-      });
-    }
-    function show(n) {
-      var el = lines[cited[n]];
-      if (!el) return;
-      Object.keys(lines).forEach(function (i) { lines[i].classList.remove('now'); });
-      el.classList.add('now');
-      el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      el.focus({ preventScroll: true });
-    }
-    function citeButton(n) { var label = labels[cited[n]] || String(n); return h('button', { class: 'cite', type: 'button', text: label, 'aria-label': t('sources') + ' ' + label, onclick: function () { show(n); } }); }
 
-    function result(title, r) {
+    // One question, summary or review, with the clauses it used.
+    function entry(item, docLang) {
+      var r = item.result, used = {}, at = {};
+      (r.passages || []).forEach(function (p) { at[p.n] = p; });
+      function mark() {
+        Object.keys(lines).forEach(function (i) { lines[i].classList.remove('used', 'now'); });
+        Object.keys(used).forEach(function (n) { if (at[n] && lines[at[n].idx]) lines[at[n].idx].classList.add('used'); });
+      }
+      function cite(n) {
+        var p = at[n], label = p && labels[p.idx] || String(n);
+        return h('button', { class: 'cite', type: 'button', text: label, 'aria-label': t('sources') + ' ' + label, onclick: function (e) {
+          var el = p && lines[p.idx]; if (!el) return;
+          mark(); el.classList.add('now');
+          if (matchMedia('(max-width: 900px)').matches) { quote(e.target, p, label); return; }
+          // Moves the contract, and the page only when the clause is off screen.
+          el.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          el.focus({ preventScroll: true });
+        } });
+      }
+      // On a phone the contract is far below, so the clause opens under the answer instead.
+      function quote(btn, p, label) {
+        var host = btn.closest('.finding') || box, old = box.querySelector('.quote'), same = old && old.dataset.n === String(p.n) && old.parentNode === host;
+        if (old) old.remove();
+        if (!same) host.appendChild(h('blockquote', { class: 'quote', lang: docLang, 'data-n': String(p.n) }, [h('mark', { text: p.text })]));
+      }
+      var title = item.action === 'ask' ? item.question : t(item.action === 'review' ? 'review' : 'summary');
       var kids = [h('h2', { text: title })];
-      if (r.not_found) { mark([], {}); kids.push(h('p', { class: 'msg info', text: t('notFound') })); }
+      if (r.message) kids.push(h('p', { class: 'msg info', text: t('needsKey') }));
+      else if (item.action === 'review') {
+        var order = { high: 0, medium: 1, low: 2 };
+        r.items.forEach(function (it) { used[it.clause] = true; });
+        r.items.slice().sort(function (x, y) { return order[x.risk] - order[y.risk]; }).forEach(function (it) {
+          kids.push(h('div', { class: 'finding ' + it.risk }, [
+            h('div', { class: 'finding-head' }, [h('strong', { lang: item.lang, text: it.title }), it.clause ? cite(it.clause) : null, h('span', { class: 'risk', text: t('risk_' + it.risk) })]),
+            h('p', { lang: item.lang, text: it.note.replace(/\s*\[\d+\]/g, '') })
+          ]));
+        });
+        if (!r.items.length) kids.push(h('p', { class: 'muted', text: t('none') }));
+      } else if (r.not_found) kids.push(h('p', { class: 'msg info', text: t('notFound') }));
       else {
-        var used = {}, body = h('p', { class: 'answer' });
+        var body = h('p', { class: 'answer', lang: item.lang });
         (r.answer.match(/\[\d+\]/g) || []).forEach(function (x) { used[x.slice(1, -1)] = true; });
-        mark(r.passages, used);
-        renderCited(body, r.answer, citeButton);
+        renderCited(body, r.answer, cite);
         kids.push(body, h('p', { class: 'muted small-text', text: r.grounding.cited + '/' + r.grounding.sentences + ' ' + t('cited') }));
         if ((r.grounding.unknown_numbers || []).length) kids.push(h('p', { class: 'msg err', role: 'alert', text: t('checkNumbers') + ' ' + r.grounding.unknown_numbers.join(', ') }));
       }
-      out.replaceChildren(h('section', null, kids));
-    }
-    function reviewResult(r) {
-      if (r.message) { out.replaceChildren(h('div', { class: 'msg info', text: t('needsKey') })); return; }
-      var used = {}; r.items.forEach(function (it) { used[it.clause] = true; });
-      mark(r.passages, used);
-      out.replaceChildren(h('section', null, [h('h2', { text: t('review') })].concat(r.items.length ? r.items.map(function (it) {
-        return h('div', { class: 'finding ' + it.risk }, [
-          h('div', { class: 'finding-head' }, [h('strong', { text: it.title }), it.clause ? citeButton(it.clause) : null, h('span', { class: 'risk', text: t('risk_' + it.risk) })]),
-          h('p', { text: it.note.replace(/\s*\[\d+\]/g, '') })
-        ]);
-      }) : [h('p', { class: 'muted', text: t('none') })])));
+      var box = h('section', { class: 'entry' }, kids);
+      return { el: box, mark: mark };
     }
 
-    function build(doc, passages) {
-      var sumBtn = h('button', { class: 'btn', type: 'button', text: t('summarize') });
+    function build(doc, docs, passages) {
+      var sumBtn = h('button', { class: 'btn secondary', type: 'button', text: t('summarize') });
       var revBtn = h('button', { class: 'btn secondary', type: 'button', text: t('review') });
-      var q = h('input', { class: 'input', id: 'q', maxlength: '1000' });
+      var q = h('input', { class: 'input', id: 'q', maxlength: '1000', autocomplete: 'off' });
       var askBtn = h('button', { class: 'btn', type: 'submit', text: t('send') });
       var all = [sumBtn, revBtn, askBtn];
-      function call(action, body, done) {
-        all.forEach(function (b) { b.disabled = true; }); out.replaceChildren(loading());
-        body.lang = ansLang;
-        api('POST', '/api/documents/' + doc.id + '/' + action, body).then(done)
-          .catch(function (e) { out.replaceChildren(errorBox(e)); })
+      var hint = h('p', { class: 'log-hint', text: HINT[S.lang] });
+      function run(action, question) {
+        var lang = ansLang, body = { lang: lang };
+        if (question) body.question = question;
+        var wait = h('section', { class: 'entry' }, [question ? h('h2', { text: question }) : null, loading()]);
+        out.querySelectorAll('.failed').forEach(function (x) { x.remove(); });
+        hint.remove(); out.prepend(wait);
+        all.forEach(function (b) { b.disabled = true; });
+        api('POST', '/api/documents/' + doc.id + '/' + action, body).then(function (r) {
+          var item = { action: action, question: question, lang: lang, result: r }, e = entry(item, doc.lang);
+          log.unshift(item); wait.replaceWith(e.el); e.mark();
+          if (action === 'ask' && q.value.trim() === question) q.value = '';
+        }).catch(function (e) { wait.classList.add('failed'); wait.replaceChildren(errorBox(e, function () { run(action, question); })); })
           .then(function () { all.forEach(function (b) { b.disabled = false; }); });
       }
-      sumBtn.addEventListener('click', function () { call('summarize', {}, function (r) { result(t('summary'), r); }); });
-      revBtn.addEventListener('click', function () { call('review', {}, reviewResult); });
+      sumBtn.addEventListener('click', function () { run('summarize'); });
+      revBtn.addEventListener('click', function () { run('review'); });
       var form = h('form', { class: 'field', onsubmit: function (e) {
-        e.preventDefault(); var text = q.value.trim(); if (text) call('ask', { question: text }, function (r) { result(text, r); });
+        e.preventDefault(); var text = q.value.trim(); if (askBtn.disabled) return; if (text) run('ask', text); else q.focus();
       } }, [h('label', { for: 'q', text: t('question') }), h('div', { class: 'ask-row' }, [q, askBtn])]);
       var pick = h('select', { class: 'input', id: 'ans-lang', onchange: function (e) { ansLang = e.target.value; } }, window.LANGS.map(function (l) {
         return h('option', { value: l[0], text: l[1], selected: l[0] === ansLang });
       }));
+      var other = docs.length > 1 ? h('div', { class: 'field ws-other' }, [h('label', { for: 'ws-doc', text: t('selectDoc') }), h('select', { class: 'input', id: 'ws-doc', onchange: function (e) { location.hash = '#/ask/' + e.target.value; } }, docs.map(function (d) {
+        return h('option', { value: d.id, text: d.title, selected: d.id === doc.id });
+      }))]) : null;
       fill(sheet, passages.map(lineFor));
       sheet.lang = doc.lang;
-      desk.replaceChildren(h('div', { class: 'sheet-head' }, [h('h1', { text: doc.title, lang: doc.lang }), h('span', { class: 'muted', text: LABEL[doc.lang] || doc.lang })]), h('div', { class: 'split workspace' }, [
-        h('section', null, [sheet]),
-        h('div', { class: 'stack' }, [
-          form,
-          h('div', { class: 'tools' }, [sumBtn, revBtn, h('div', { class: 'field' }, [h('label', { for: 'ans-lang', text: t('answerLang') }), pick])]),
-          out
+      var old = log.map(function (item) { return entry(item, doc.lang); });
+      fill(out, old.length ? old.map(function (e) { return e.el; }) : [hint]);
+      if (old.length) old[0].mark();
+      desk.replaceChildren(
+        h('div', { class: 'ws-head' }, [
+          h('div', null, [h('h1', { text: doc.title, lang: doc.lang }), h('p', { class: 'dash-meta' }, [h('span', { text: LABEL[doc.lang] || doc.lang }), h('span', { text: added(doc) })])]),
+          other
+        ]),
+        h('div', { class: 'workspace' }, [
+          h('div', { class: 'ws-do' }, [
+            h('div', { class: 'ws-ask' }, [form, h('div', { class: 'tools' }, [sumBtn, revBtn, h('div', { class: 'field' }, [h('label', { for: 'ans-lang', text: t('answerLang') }), pick])])]),
+            out
+          ]),
+          h('div', { class: 'ws-doc' }, [sheet])
         ])
-      ]));
+      );
       if (todo && todo.id === doc.id) {
-        if (todo.action === 'ask') { q.value = todo.text; form.requestSubmit(); }
-        else (todo.action === 'review' ? revBtn : sumBtn).click();
+        if (todo.action === 'ask') q.value = todo.text;
+        run(todo.action, todo.text);
       }
     }
 
     api('GET', '/api/documents').then(function (docs) {
       if (!docId) {
-        desk.replaceChildren(h('h1', { text: t('selectDoc') }), deskOf(docs));
+        fill(desk, docs.length ? [h('h1', { text: t('selectDoc') }), h('div', { class: 'desk' }, [deskOf(docs)])] : [h('h1', { text: t('workspace') }), dashEmpty()]);
         return;
       }
       var doc = docs.filter(function (d) { return d.id === docId; })[0];
       if (!doc) throw new Error(t('loadFail'));
-      return api('GET', '/api/documents/' + docId + '/passages').then(function (ps) { build(doc, ps); });
+      return api('GET', '/api/documents/' + docId + '/passages').then(function (ps) { build(doc, docs, ps); });
     }).catch(function (e) { desk.replaceChildren(errorBox(e, render)); });
 
     return [modeNote(), desk];
@@ -754,60 +782,73 @@
 
   // ---- audit ---------------------------------------------------------
   function auditView() {
-    var box = h('div', { class: 'stack', 'aria-live': 'polite' }, [
-      h('section', { class: 'audit-first' }, [h('p', { text: t('runFirst') }), swapDemo()])
-    ]);
-    var btn = h('button', { class: 'btn', type: 'button' }, [h('span', { text: t('runAudit') })]);
+    var box = h('div', { class: 'stack', 'aria-live': 'polite' });
+    var problem = h('div', { class: 'audit-problem', 'aria-live': 'assertive' });
+    var ran = h('span', { class: 'muted' });
+    var btn = h('button', { class: 'btn', type: 'button', text: t('runAudit') });
 
+    // "After a swap ▬▬▬ 25% (1/4)"
+    function measure(label, value, count, cls) {
+      var p = value == null ? null : Math.round(value * 100);
+      return h('div', { class: 'measure ' + (cls || '') }, [
+        h('dt', { text: label }),
+        h('dd', null, [
+          h('span', { class: 'bar', 'aria-hidden': 'true' }, [h('i', { style: 'width:' + (p || 0) + '%' })]),
+          h('span', { class: 'value', text: p == null ? '–' : p + '%' + (count ? ' (' + count + ')' : '') })
+        ])
+      ]);
+    }
     function status(s) {
       var map = { ok: ['ok', t('withinLimit')], review: ['review', t('review2')], no_pairs: ['na', t('noPairs')], no_data: ['na', t('noData')], needs_gemini: ['na', t('needsGemini')] };
       var m = map[s] || ['na', s]; return h('span', { class: 'badge ' + m[0], text: m[1] });
     }
-    // The swap only matters if it changes more than the same document run twice, so both sit on one line.
-    function swapLine(c) {
-      if (c.flip_rate == null) return h('span', { text: '–' });
-      var a = Math.round(c.flip_rate * 100), b = c.control_rate == null ? null : Math.round(c.control_rate * 100);
-      return h('div', { class: 'swap', role: 'img', 'aria-label': t('flip') + ' ' + a + '%' + (b == null ? '' : ', ' + t('control') + ' ' + b + '%') }, [
-        h('span', { class: 'swap-line' }, [
-          b == null ? null : h('i', { class: 'span', style: 'left:' + Math.min(a, b) + '%;width:' + Math.abs(a - b) + '%' }),
-          b == null ? null : h('i', { class: 'dot hollow', style: 'left:' + b + '%' }),
-          h('i', { class: 'dot', style: 'left:' + a + '%' })
-        ]),
-        h('span', { class: 'swap-text', text: a + '%' + (b == null ? '' : ' / ' + b + '%') })
+    // The swap only matters if it changes more than the same document run twice, so both bars sit together.
+    function swapRow(c) {
+      function of(rate) { return Math.round(rate * c.tested) + '/' + c.tested; }
+      return h('li', { class: 'result' }, [
+        h('div', { class: 'result-head' }, [h('h3', { text: t('a_' + c.attribute) }), status(c.status)]),
+        c.flip_rate == null ? null : h('dl', null, [
+          measure(t('flip'), c.flip_rate, of(c.flip_rate), c.status === 'review' ? 'bad' : ''),
+          c.control_rate == null ? null : measure(t('control'), c.control_rate, of(c.control_rate), 'plain'),
+          c.facts_changed == null ? null : h('div', { class: 'measure' }, [h('dt', { text: t('facts') }), h('dd', null, [h('span', { class: 'value', text: c.facts_changed + '/' + c.tested })])])
+        ])
+      ]);
+    }
+    function langRow(r) {
+      return h('li', { class: 'result' }, [
+        h('div', { class: 'result-head' }, [h('h3', { lang: r.lang, text: LABEL[r.lang] || r.lang }), h('span', { class: 'muted', text: t('docsCol') + ': ' + r.docs })]),
+        h('dl', null, [measure(t('recall'), r.recall_at_5), measure(t('groundedCol'), r.grounded_ratio)])
       ]);
     }
     function show(a) {
-      if (!a || !a.quality) return;
-      var q = a.quality;
-      fill(box, [
-        h('section', null, [h('h2', { text: t('cf') }), h('p', { class: 'key' }, [
-          h('span', null, [h('i', { class: 'dot' }), t('flip')]), h('span', null, [h('i', { class: 'dot hollow' }), t('control')])
-        ]), h('div', { class: 'table-wrap' }, [h('table', null, [
-          h('thead', null, [h('tr', null, [h('td')].concat([t('docsCol'), t('changed'), t('facts'), t('status')].map(function (x) { return h('th', { scope: 'col', text: x }); })))]),
-          h('tbody', null, (a.counterfactual || []).map(function (c) {
-            return h('tr', null, [h('th', { scope: 'row', text: t('a_' + c.attribute) }), h('td', { text: String(c.tested) }), h('td', null, [swapLine(c)]),
-              h('td', { text: c.facts_changed == null ? '–' : c.facts_changed + '/' + c.tested }), h('td', null, [status(c.status)])]);
-          }))
-        ])])]),
-        h('section', null, [h('h2', { text: t('quality') }), q.gap ? h('p', { class: 'muted', text: t('gap') + ': ' + q.gap.points + '% (' + (LABEL[q.gap.best] || q.gap.best) + ', ' + (LABEL[q.gap.worst] || q.gap.worst) + ')' }) : null, h('div', { class: 'table-wrap' }, [h('table', null, [
-          h('thead', null, [h('tr', null, [t('language'), t('docsCol'), t('recall'), t('groundedCol')].map(function (x) { return h('th', { scope: 'col', text: x }); }))]),
-          h('tbody', null, (q.by_language || []).length ? q.by_language.map(function (r) {
-            return h('tr', null, [h('td', { text: LABEL[r.lang] || r.lang }), h('td', { text: String(r.docs) }), h('td', null, [bar(r.recall_at_5)]), h('td', null, [bar(r.grounded_ratio)])]);
-          }) : [h('tr', null, [h('td', { colspan: '4', class: 'muted', text: t('none') })])])
-        ])])])
-      ]);
+      if (!a || !a.quality) { fill(box, [h('p', { class: 'muted', text: t('runFirst') })]); return; }
+      var q = a.quality, order = { review: 0, ok: 1 };
+      function rank(c) { return c.status in order ? order[c.status] : 2; }
+      ran.textContent = added(a);
+      fill(box, [h('div', { class: 'results-card' }, [
+        h('section', null, [h('h2', { text: t('cf') }), h('p', { class: 'muted', text: t('changed') }),
+          h('ul', null, (a.counterfactual || []).slice().sort(function (x, y) { return rank(x) - rank(y); }).map(swapRow))]),
+        h('section', null, [h('h2', { text: t('quality') }),
+          q.gap && q.gap.points > 0 ? h('p', { class: 'muted', text: t('gap') + ': ' + q.gap.points + '% (' + (LABEL[q.gap.best] || q.gap.best) + ', ' + (LABEL[q.gap.worst] || q.gap.worst) + ')' }) : null,
+          (q.by_language || []).length ? h('ul', null, q.by_language.map(langRow)) : h('p', { class: 'muted', text: t('none') })])
+      ])]);
     }
-    api('GET', '/api/audit/latest').then(show).catch(function () {});
-    btn.addEventListener('click', function () {
-      btn.disabled = true; box.replaceChildren(loading());
-      api('POST', '/api/audit/run').then(show).catch(function (e) { box.replaceChildren(h('div', { class: 'msg err', text: e.message })); }).then(function () { btn.disabled = false; });
-    });
+    fill(box, [loading()]);
+    api('GET', '/api/audit/latest').then(show).catch(function (e) { box.replaceChildren(errorBox(e, render)); });
+    function run() {
+      btn.disabled = true; btn.textContent = t('working'); problem.replaceChildren(); box.classList.add('stale');
+      api('POST', '/api/audit/run').then(show)
+        .catch(function (e) { problem.replaceChildren(errorBox(e, run)); })   // the last results stay on the page
+        .then(function () { btn.disabled = false; btn.textContent = t('runAudit'); box.classList.remove('stale'); });
+    }
+    btn.addEventListener('click', run);
     return [
-      h('div', { class: 'page-header' }, [
-        h('div', null, [h('h1', { text: t('audit') }), h('p', { class: 'page-desc', text: t('auditSub') })]),
-        btn
+      modeNote(),
+      h('section', { class: 'dash-now audit-top' }, [
+        h('div', { class: 'dash-do' }, [h('h1', { text: t('audit') }), h('p', { class: 'dash-lead', text: t('auditSub') }), h('div', { class: 'audit-run' }, [btn, ran])]),
+        h('div', { class: 'audit-demo', 'aria-hidden': 'true' }, [swapDemo()])
       ]),
-      modeNote(), box
+      problem, box
     ];
   }
 
