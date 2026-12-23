@@ -41,10 +41,14 @@ class GeminiEmbedder:
             if resp.status_code == 200:
                 return resp.json()
             last = f"{resp.status_code}: {resp.text[:200]}"
+            limited = resp.status_code == 429
             if resp.status_code in (429, 500, 502, 503, 504):
                 time.sleep(1.5 * (attempt + 1))
                 continue
             break
+        if limited:
+            from .generator import limit_message
+            raise EmbeddingError(limit_message(resp.text))
         raise EmbeddingError(f"Gemini embedding request failed ({last})")
 
     def _embed(self, texts: List[str], task_type: str) -> np.ndarray:

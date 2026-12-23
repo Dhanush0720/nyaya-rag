@@ -5,24 +5,27 @@ Run from the project root:  uvicorn backend.main:app --reload
 import re
 from typing import Optional
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import ROOT, settings
+from . import password_reset
 from .extract import extract_text
+from .mailer import make_mailer
 from .rag import audit as audit_mod
 from .rag import pipeline
 from .rag.embeddings import EmbeddingError, make_embedder
 from .rag.generator import ExtractiveGenerator, GeminiGenerator, GenerationError
 from .rag.langs import NAMES
 from .repo import DuplicateEmail, MemoryRepo, MongoRepo
-from .security import hash_password, make_token, read_token, verify_password
+from .security import hash_password, make_token, read_claims, verify_password
 
 app = FastAPI(title="Nyaya RAG", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
 repo = MongoRepo(settings.mongodb_uri, settings.mongodb_db) if settings.mongodb_uri else MemoryRepo()
 embedder = make_embedder(settings)
+mailer = make_mailer(settings)
 generator = (GeminiGenerator(settings.gemini_api_key, settings.gemini_gen_model)
              if settings.gemini_api_key else ExtractiveGenerator())
 
@@ -34,6 +37,8 @@ if len(settings.jwt_secret) < 32:
     print("WARNING: JWT_SECRET is shorter than 32 characters. Use a long random value.")
 if generator.mode != "gemini":
     print("WARNING: GEMINI_API_KEY is not set. Using offline extractive mode (no real summaries).")
+if mailer is None:
+    print("WARNING: SMTP_HOST / SMTP_USER are not set. Password reset by email is unavailable.")
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _DUMMY_HASH = hash_password("not-a-real-password")
@@ -61,6 +66,16 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=200)
 
 
+class ForgotIn(BaseModel):
+    email: str = Field(max_length=200)
+
+
+class ResetIn(BaseModel):
+    email: str = Field(max_length=200)
+    code: str = Field(pattern=r"^[0-9]{6}$")
+    password: str = Field(min_length=8, max_length=200)
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=2, max_length=1000)
     lang: str = "en"
@@ -73,9 +88,10 @@ class LangIn(BaseModel):
 def current_user(authorization: str = Header(default="")):
     if not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "Not signed in")
-    user_id = read_token(authorization[7:].strip(), settings.jwt_secret)
-    user = repo.get_user(user_id) if user_id else None
-    if not user:
+    claims = read_claims(authorization[7:].strip(), settings.jwt_secret)
+    user = repo.get_user(str(claims["sub"])) if claims else None
+    # A password reset signs out every session that started before it.
+    if not user or claims.get("iat", 0) < user.get("pw_changed", 0):
         raise HTTPException(401, "Session expired. Please sign in again.")
     return user
 
@@ -131,6 +147,25 @@ def login(body: LoginIn):
     return {"token": make_token(user["id"], settings.jwt_secret, settings.token_hours), "user": _public(user)}
 
 
+@app.post("/api/auth/forgot")
+def forgot_password(body: ForgotIn, tasks: BackgroundTasks):
+    email = body.email.strip().lower()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(400, "Enter a valid email address")
+    if mailer is None:
+        raise HTTPException(503, "Password reset email is not set up on this server")
+    tasks.add_task(password_reset.send_code, repo, mailer, email, settings.jwt_secret)
+    return {"ok": True}  # same reply whether or not the account exists
+
+
+@app.post("/api/auth/reset")
+def reset_password(body: ResetIn):
+    if not password_reset.reset_password(repo, body.email.strip().lower(), body.code, body.password,
+                                         settings.jwt_secret):
+        raise HTTPException(400, "That code is wrong or has expired. Check it or request a new one.")
+    return {"ok": True}
+
+
 @app.get("/api/me")
 def me(user=Depends(current_user)):
     return _public(user)
@@ -172,6 +207,13 @@ def get_document(doc_id: str, user=Depends(current_user)):
     if not doc:
         raise HTTPException(404, "Document not found")
     return doc
+
+
+@app.get("/api/documents/{doc_id}/passages")
+def get_passages(doc_id: str, user=Depends(current_user)):
+    if not repo.get_document(user["id"], doc_id):
+        raise HTTPException(404, "Document not found")
+    return [{"idx": c["idx"], "text": c["text"]} for c in repo.get_chunks(user["id"], doc_id)]
 
 
 @app.delete("/api/documents/{doc_id}")

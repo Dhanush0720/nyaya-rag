@@ -1,0 +1,322 @@
+[
+ {
+  "id": "rental",
+  "title": "Rental Agreement",
+  "preamble": "This agreement is made at Hyderabad between Ramesh (landlord) and Lakshmi (tenant).",
+  "unanswerable": "Is parking provided for the tenant?",
+  "clauses": [
+   {
+    "text": "The tenant shall pay rent of Rs. 15000 every month.",
+    "question": "How much is the monthly rent?",
+    "key": [
+     "15000"
+    ]
+   },
+   {
+    "text": "The rent shall be paid on or before the 5th day of each month.",
+    "question": "By which day of the month must the rent be paid?",
+    "key": [
+     "5"
+    ]
+   },
+   {
+    "text": "The tenant shall pay a security deposit of Rs. 45000 before moving in.",
+    "question": "How much is the security deposit?",
+    "key": [
+     "45000"
+    ]
+   },
+   {
+    "text": "The deposit shall be refunded within 30 days after the tenant vacates the house.",
+    "question": "Within how many days is the deposit refunded?",
+    "key": [
+     "30"
+    ]
+   },
+   {
+    "text": "The tenant shall not sublet the house; a penalty of Rs. 8000 applies if this is breached.",
+    "question": "What is the penalty for subletting the house?",
+    "key": [
+     "8000"
+    ]
+   },
+   {
+    "text": "Either party shall give 60 days written notice before ending the tenancy.",
+    "question": "How much notice is needed to end the tenancy?",
+    "key": [
+     "60"
+    ]
+   },
+   {
+    "text": "The rent shall increase by 7 percent after each year.",
+    "question": "By what percentage does the rent increase each year?",
+    "key": [
+     "7"
+    ]
+   },
+   {
+    "text": "The tenant shall pay a maintenance charge of Rs. 1200 every month.",
+    "question": "How much is the monthly maintenance charge?",
+    "key": [
+     "1200"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "employment",
+  "title": "Employment Agreement",
+  "preamble": "This agreement is made at Chennai between Suresh (employer) and Fatima (employee).",
+  "unanswerable": "Does the employer provide health insurance?",
+  "clauses": [
+   {
+    "text": "The employee shall receive a monthly salary of Rs. 42000.",
+    "question": "What is the monthly salary?",
+    "key": [
+     "42000"
+    ]
+   },
+   {
+    "text": "The probation period is 6 months from the date of joining.",
+    "question": "How long is the probation period?",
+    "key": [
+     "6"
+    ]
+   },
+   {
+    "text": "The employee shall work 48 hours in each week.",
+    "question": "How many hours must the employee work each week?",
+    "key": [
+     "48"
+    ]
+   },
+   {
+    "text": "The employee is entitled to 18 days of paid leave in each year.",
+    "question": "How many days of paid leave does the employee get each year?",
+    "key": [
+     "18"
+    ]
+   },
+   {
+    "text": "The employee may take 12 days of sick leave in each year with a medical certificate.",
+    "question": "How many days of sick leave are allowed each year?",
+    "key": [
+     "12"
+    ]
+   },
+   {
+    "text": "After leaving, the employee shall not join a competitor for 9 months.",
+    "question": "For how long can the employee not join a competitor after leaving?",
+    "key": [
+     "9"
+    ]
+   },
+   {
+    "text": "Travel expenses shall be reimbursed within 21 days of submitting the bills.",
+    "question": "Within how many days are travel expenses reimbursed?",
+    "key": [
+     "21"
+    ]
+   },
+   {
+    "text": "The employer may dismiss the employee without notice after 3 written warnings.",
+    "question": "After how many written warnings can the employee be dismissed without notice?",
+    "key": [
+     "3"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "loan",
+  "title": "Loan Agreement",
+  "preamble": "This agreement is made at Mumbai between Joseph (lender) and Ramesh (borrower).",
+  "unanswerable": "Who is the guarantor for the loan?",
+  "clauses": [
+   {
+    "text": "The lender shall lend Rs. 250000 to the borrower.",
+    "question": "What is the loan amount?",
+    "key": [
+     "250000"
+    ]
+   },
+   {
+    "text": "Interest shall be charged at 11 percent per year.",
+    "question": "What is the yearly interest rate?",
+    "key": [
+     "11"
+    ]
+   },
+   {
+    "text": "The loan shall be repaid in 36 monthly instalments.",
+    "question": "In how many instalments must the loan be repaid?",
+    "key": [
+     "36"
+    ]
+   },
+   {
+    "text": "Each instalment shall be Rs. 8185.",
+    "question": "How much is each instalment?",
+    "key": [
+     "8185"
+    ]
+   },
+   {
+    "text": "A late fee of Rs. 500 shall be charged for each delayed instalment.",
+    "question": "What is the late fee for a delayed instalment?",
+    "key": [
+     "500"
+    ]
+   },
+   {
+    "text": "If 4 instalments are missed, the lender may demand the full balance at once.",
+    "question": "How many missed instalments let the lender demand the full balance?",
+    "key": [
+     "4"
+    ]
+   },
+   {
+    "text": "The borrower may repay early on paying a charge of 2 percent of the balance.",
+    "question": "What is the charge for repaying the loan early?",
+    "key": [
+     "2"
+    ]
+   },
+   {
+    "text": "The borrower has pledged 40 grams of gold as security.",
+    "question": "How much gold is pledged as security?",
+    "key": [
+     "40"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sale",
+  "title": "Agreement for Sale of Land",
+  "preamble": "This agreement is made at Eluru between Lakshmi (seller) and Rahim (buyer).",
+  "unanswerable": "What is the survey number of the land?",
+  "clauses": [
+   {
+    "text": "The seller agrees to sell 200 square yards of land to the buyer.",
+    "question": "What is the area of the land being sold?",
+    "key": [
+     "200"
+    ]
+   },
+   {
+    "text": "The total sale price is Rs. 2400000.",
+    "question": "What is the total sale price?",
+    "key": [
+     "2400000"
+    ]
+   },
+   {
+    "text": "The buyer has paid an advance of Rs. 350000 on signing.",
+    "question": "How much advance has the buyer paid?",
+    "key": [
+     "350000"
+    ]
+   },
+   {
+    "text": "The balance shall be paid within 90 days of signing.",
+    "question": "Within how many days must the balance be paid?",
+    "key": [
+     "90"
+    ]
+   },
+   {
+    "text": "The sale deed shall be registered within 15 days after full payment.",
+    "question": "Within how many days after full payment must the sale deed be registered?",
+    "key": [
+     "15"
+    ]
+   },
+   {
+    "text": "If the buyer withdraws, the seller may keep 10 percent of the advance.",
+    "question": "What percentage of the advance can the seller keep if the buyer withdraws?",
+    "key": [
+     "10"
+    ]
+   },
+   {
+    "text": "If the seller withdraws, the seller shall pay the buyer Rs. 100000 as compensation.",
+    "question": "How much compensation is paid if the seller withdraws?",
+    "key": [
+     "100000"
+    ]
+   },
+   {
+    "text": "The seller shall clear all property taxes due up to the year 2026.",
+    "question": "Up to which year must the seller clear the property taxes?",
+    "key": [
+     "2026"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "service",
+  "title": "Software Service Agreement",
+  "preamble": "This agreement is made at Kolkata between Fatima (client) and Suresh (service provider).",
+  "unanswerable": "Which programming language will be used?",
+  "clauses": [
+   {
+    "text": "The service provider shall deliver the software within 120 days.",
+    "question": "Within how many days must the software be delivered?",
+    "key": [
+     "120"
+    ]
+   },
+   {
+    "text": "The client shall pay a total fee of Rs. 600000.",
+    "question": "What is the total fee for the software?",
+    "key": [
+     "600000"
+    ]
+   },
+   {
+    "text": "The client shall pay 25 percent of the fee in advance.",
+    "question": "What percentage of the fee is paid in advance?",
+    "key": [
+     "25"
+    ]
+   },
+   {
+    "text": "Each invoice shall be paid within 45 days of receipt.",
+    "question": "Within how many days must an invoice be paid?",
+    "key": [
+     "45"
+    ]
+   },
+   {
+    "text": "For each week of delay, the service provider shall pay a penalty of Rs. 7500.",
+    "question": "What is the penalty for each week of delay?",
+    "key": [
+     "7500"
+    ]
+   },
+   {
+    "text": "The service provider shall fix defects free of charge for 8 months after delivery.",
+    "question": "For how many months are defects fixed free of charge?",
+    "key": [
+     "8"
+    ]
+   },
+   {
+    "text": "Both parties shall keep confidential information secret for 5 years.",
+    "question": "For how many years must confidential information be kept secret?",
+    "key": [
+     "5"
+    ]
+   },
+   {
+    "text": "Total liability of the service provider shall not exceed Rs. 900000.",
+    "question": "What is the maximum liability of the service provider?",
+    "key": [
+     "900000"
+    ]
+   }
+  ]
+ }
+]

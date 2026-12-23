@@ -1,4 +1,5 @@
-// Single-page app. All text is inserted with textContent (never innerHTML), so
+// Nyaya RAG — Single-page application v3.0
+// All text is inserted with textContent (never innerHTML), so
 // document text and model output cannot inject markup.
 (function () {
   'use strict';
@@ -13,7 +14,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
-  var S = { lang: store.get('lang') || 'en', token: store.get('token'), user: null, config: null, authMode: 'signin' };
+  var S = { lang: store.get('lang') || 'en', token: store.get('token'), user: null, config: null, authMode: 'signin', resetEmail: '', resendAt: 0, notice: '' };
   if (!window.I18N[S.lang]) S.lang = 'en';
 
   function t(key) { return (window.I18N[S.lang] && window.I18N[S.lang][key]) || window.I18N.en[key] || key; }
@@ -35,6 +36,9 @@
     return el;
   }
 
+  // replaceChildren() would print an empty (null) entry as the word "null", so drop those first.
+  function fill(el, kids) { el.replaceChildren.apply(el, kids.filter(Boolean)); }
+
   function api(method, path, body, isForm) {
     var headers = {};
     if (S.token) headers['Authorization'] = 'Bearer ' + S.token;
@@ -44,7 +48,10 @@
     return fetch(path, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (data) {
         if (r.status === 401 && S.token && path.indexOf('/api/auth/') !== 0) { signOut(); throw new Error(data.detail || 'Session expired'); }
-        if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : t('loadFail'));
+        if (!r.ok) {
+          var msg = typeof data.detail === 'string' ? data.detail : (Array.isArray(data.detail) ? data.detail.map(function(e) { return e.msg || e.message || JSON.stringify(e); }).join(', ') : t('loadFail'));
+          throw new Error(msg);
+        }
         return data;
       });
     });
@@ -53,34 +60,114 @@
   function setLang(code) {
     S.lang = code; store.set('lang', code);
     document.documentElement.lang = code;
+    document.title = t('dashboard') + ' — Nyaya RAG';
     render();
   }
-  function signOut() { S.token = null; S.user = null; store.del('token'); location.hash = ''; render(); }
+  function signOut() { S.token = null; S.user = null; S.authMode = 'signin'; S.notice = ''; store.del('token'); location.hash = ''; render(); }
 
+  // --- SVG Icons (static strings only) ---
   var ICON = {
-    logo: '<svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v26M8 31h20M6 12h24M6 12l-4 10a4 4 0 0 0 8 0zM30 12l-4 10a4 4 0 0 0 8 0z"/></svg>',
-    home: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>',
-    doc: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h7l3 3v12H5zM12 2.5v3h3M7.5 10h5M7.5 13h5"/></svg>',
-    ask: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>',
-    scale: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v15M5 17.5h10M3.5 6.5h13M3.5 6.5L1.8 11a2.2 2.2 0 0 0 3.4 0zM16.5 6.5L14.8 11a2.2 2.2 0 0 0 3.4 0z"/></svg>'
+    home: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 9l7-6 7 6v8H3z"/></svg>',
+    doc: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 2.5h7l3 3v12H5zM12 2.5v3h3M7.5 2.5v15"/></svg>',
+    ask: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg>',
+    scale: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5v15M5 17.5h10M3.5 6h13M3.5 6L1.5 11h4zM16.5 6l-2 5h4z"/></svg>',
+    logout: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17H4V3h4M13 14l4-4-4-4M17 10H8"/></svg>'
   };
-  function icon(svg) { var s = h('span', { 'aria-hidden': 'true', style: 'display:inline-flex;width:20px;height:20px' }); s.innerHTML = svg; return s; } // static strings only
+  function icon(svg) { var s = h('span', { 'aria-hidden': 'true', class: 'icon' }); s.innerHTML = svg; return s; }
 
-  function langSelect(extraClass) {
+  function langSelect(cls) {
     var sel = h('select', { 'aria-label': t('uiLang'), onchange: function (e) { setLang(e.target.value); } },
       window.LANGS.map(function (l) { return h('option', { value: l[0], text: l[1], selected: l[0] === S.lang }); }));
-    if (extraClass) sel.className = extraClass;
+    if (cls) sel.className = cls;
     return sel;
   }
 
+  function brand() { return h('span', { class: 'brand' }, [h('span', { class: 'brand-mark', 'aria-hidden': 'true', text: 'न्या' }), 'Nyaya RAG']); }
+  function loading() { return h('p', { class: 'working', role: 'status', text: t('working') }); }
+  function errorBox(e, retry) {
+    return h('div', { class: 'msg err', role: 'alert' }, [h('span', { text: e.message }), retry ? h('button', { class: 'btn secondary small', type: 'button', text: t('retry'), onclick: retry }) : null]);
+  }
+  function emptyState(msg, actionText, actionHref) {
+    return h('div', { class: 'empty' }, [h('p', { text: msg }), actionText ? h('a', { class: 'btn', href: actionHref, text: actionText }) : null]);
+  }
+
+  // One clause in every interface language, from the project's test set. Choosing a line switches the language.
+  var CLAUSE = {
+    en: 'The rent shall be paid on or before the 5th day of each month.',
+    hi: 'किराया प्रत्येक माह के 5वें दिन या उससे पहले अदा किया जाएगा।',
+    te: 'ప్రతి నెలా 5వ తేదీన లేదా అంతకంటే ముందు అద్దె చెల్లించాలి.',
+    ta: 'ஒவ்வொரு மாதமும் 5 ஆம் தேதிக்கு முன்போ அல்லது அன்றையோ வாடகை செலுத்தப்பட வேண்டும்.',
+    kn: 'ಪ್ರತಿ ತಿಂಗಳ 5ನೇ ದಿನದಂದು ಅಥವಾ ಅದಕ್ಕೂ ಮೊದಲು ಬಾಡಿಗೆಯನ್ನು ಪಾವತಿಸಬೇಕು.',
+    ml: 'ഓരോ മാസത്തെയും 5 തീയതിക്ക് മുൻപോ അന്നോ വാടക നൽകേണ്ടതാണ്.',
+    bn: 'প্রতি মাসের ৫ তারিখ বা তাহার পূর্বে ভাড়া পরিশোধ করিতে হইবে।',
+    mr: 'भाडे प्रत्येक महिन्याच्या ५ व्या दिवसापूर्वी किंवा त्या दिवशी दिले जाईल.'
+  };
+  function clauseSheet() {
+    return h('div', { class: 'sheet pick', role: 'radiogroup', 'aria-label': t('uiLang') }, window.LANGS.map(function (l) {
+      return h('button', { class: 'line', type: 'button', role: 'radio', 'aria-checked': String(l[0] === S.lang), lang: l[0], onclick: function () { setLang(l[0]); } }, [
+        h('span', { class: 'margin', text: l[1] }), h('span', { class: 'clause', text: CLAUSE[l[0]] })
+      ]);
+    }));
+  }
+
   // ---- auth ----------------------------------------------------------
+  function setAuthMode(mode) { S.authMode = mode; S.notice = ''; render(); }
+
+  // 'forgot' asks for the email; 'reset' asks for the emailed code and a new password.
+  function resetForm() {
+    var step2 = S.authMode === 'reset';
+    var err = h('div', { class: 'msg err hidden', role: 'alert', 'aria-live': 'assertive' });
+    function fail(x) { err.textContent = x.message; err.classList.remove('hidden'); }
+    function requestCode(addr) {
+      return api('POST', '/api/auth/forgot', { email: addr }).then(function () {
+        S.resetEmail = addr; S.resendAt = Date.now() + 60000; setAuthMode('reset');
+      });
+    }
+    var btn = h('button', { class: 'btn', type: 'submit', text: step2 ? t('resetPw') : t('sendCode') });
+
+    if (!step2) {
+      var email = h('input', { class: 'input', id: 'f-email', type: 'email', autocomplete: 'email', required: true, value: S.resetEmail });
+      return h('form', { onsubmit: function (e) {
+        e.preventDefault(); err.classList.add('hidden'); btn.disabled = true;
+        requestCode(email.value.trim()).catch(function (x) { fail(x); btn.disabled = false; });
+      } }, [h('div', { class: 'field' }, [h('label', { for: 'f-email', text: t('email') }), email]), err, btn]);
+    }
+
+    var code = h('input', { class: 'input', id: 'f-code', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]{6}', maxlength: '6', required: true, placeholder: '000000' });
+    var pass = h('input', { class: 'input', id: 'f-pass', type: 'password', autocomplete: 'new-password', minlength: '8', required: true });
+    var resend = h('button', { class: 'btn secondary', type: 'button', onclick: function () {
+      err.classList.add('hidden'); resend.disabled = true; requestCode(S.resetEmail).catch(function (x) { fail(x); tick(); });
+    } });
+    function tick() {
+      var left = Math.ceil((S.resendAt - Date.now()) / 1000);
+      resend.disabled = left > 0;
+      resend.textContent = t('resend') + (left > 0 ? ' (' + left + ')' : '');
+      if (left > 0) setTimeout(function () { if (resend.isConnected) tick(); }, 1000);
+    }
+    tick();
+    return h('form', { onsubmit: function (e) {
+      e.preventDefault(); err.classList.add('hidden'); btn.disabled = true;
+      api('POST', '/api/auth/reset', { email: S.resetEmail, code: code.value, password: pass.value }).then(function () {
+        S.authMode = 'signin'; S.notice = t('resetDone'); render();
+      }).catch(function (x) { fail(x); btn.disabled = false; });
+    } }, [
+      h('div', { class: 'msg note', role: 'status', text: t('codeSent') }),
+      h('div', { class: 'field' }, [h('label', { for: 'f-code', text: t('code') }), code]),
+      h('div', { class: 'field' }, [h('label', { for: 'f-pass', text: t('newPassword') }), pass]),
+      err, btn, resend
+    ]);
+  }
+
   function authView() {
-    var err = h('div', { class: 'msg err hidden', role: 'alert' });
+    var resetting = S.authMode === 'forgot' || S.authMode === 'reset';
+    var err = h('div', { class: 'msg err hidden', role: 'alert', 'aria-live': 'assertive' });
     var reg = S.authMode === 'register';
     var nameF = h('input', { class: 'input', id: 'f-name', autocomplete: 'name' });
-    var email = h('input', { class: 'input', id: 'f-email', type: 'email', autocomplete: 'email', required: true });
+    var email = h('input', { class: 'input', id: 'f-email', type: 'email', autocomplete: 'email', required: true, value: S.resetEmail });
     var pass = h('input', { class: 'input', id: 'f-pass', type: 'password', autocomplete: reg ? 'new-password' : 'current-password', required: true, minlength: reg ? '8' : false });
-    var btn = h('button', { class: 'btn', type: 'submit', text: reg ? t('register') : t('signin') });
+    var btn = h('button', { class: 'btn', type: 'submit' }, [
+      h('span', { text: reg ? t('register') : t('signin') })
+    ]);
     var form = h('form', { onsubmit: function (e) {
       e.preventDefault(); err.classList.add('hidden'); btn.disabled = true;
       var body = { email: email.value, password: pass.value };
@@ -89,221 +176,308 @@
         S.token = d.token; S.user = d.user; store.set('token', d.token); location.hash = '#/dashboard'; render();
       }).catch(function (x) { err.textContent = x.message; err.classList.remove('hidden'); btn.disabled = false; });
     } }, [
-      h('h2', { text: t('welcome') }),
       reg ? h('div', { class: 'field' }, [h('label', { for: 'f-name', text: t('name') }), nameF]) : null,
       h('div', { class: 'field' }, [h('label', { for: 'f-email', text: t('email') }), email]),
       h('div', { class: 'field' }, [h('label', { for: 'f-pass', text: t('password') }), pass]),
-      err, btn,
-      h('button', { class: 'btn ghost', type: 'button', text: reg ? t('toSignin') : t('toRegister'),
-        onclick: function () { S.authMode = reg ? 'signin' : 'register'; render(); } })
+      reg ? null : h('button', { class: 'link-btn', type: 'button', text: t('forgot'), onclick: function () { S.resetEmail = email.value.trim(); setAuthMode('forgot'); } }),
+      S.notice ? h('div', { class: 'msg good', role: 'status', text: S.notice }) : null,
+      err, btn
     ]);
-    var chips = h('div', { class: 'chips', role: 'group', 'aria-label': t('uiLang') }, window.LANGS.map(function (l) {
-      return h('button', { class: 'chip', type: 'button', 'aria-pressed': String(l[0] === S.lang), text: l[1], onclick: function () { setLang(l[0]); } });
-    }));
-    var brand = h('div', { class: 'brand' }, [icon(ICON.logo), 'Nyaya RAG']);
+    if (resetting) form = resetForm();
+
+    var toggleBtn = h('button', { class: 'link-btn', type: 'button',
+      text: resetting ? t('backSignin') : reg ? t('toSignin') : t('toRegister'),
+      onclick: function () { setAuthMode(reg || resetting ? 'signin' : 'register'); }
+    });
+
     return h('div', { class: 'auth' }, [
-      h('section', { class: 'side' }, [brand, h('h1', { text: t('headline') }), h('p', { text: t('sub') })]),
-      h('section', { class: 'form' }, [h('div', { style: 'width:100%;max-width:420px;display:flex;flex-direction:column;gap:24px' }, [chips, form])])
+      h('section', { class: 'hero' }, [
+        brand(),
+        h('h1', { text: t('headline') }),
+        h('p', { class: 'lede', text: t('sub') }),
+        clauseSheet()
+      ]),
+      h('main', { class: 'form-side', id: 'main-content' }, [
+        h('h2', { text: resetting ? t('resetPw') : reg ? t('register') : t('signin') }),
+        resetting ? h('p', { class: 'muted', text: S.authMode === 'reset' ? S.resetEmail : t('forgotSub') }) : null,
+        form,
+        toggleBtn
+      ])
     ]);
   }
 
   // ---- shell ---------------------------------------------------------
   var ROUTES = [['dashboard', 'dashboard', 'home'], ['documents', 'documents', 'doc'], ['ask', 'workspace', 'ask'], ['audit', 'audit', 'scale']];
   function shell(active, content) {
-    var navLinks = ROUTES.map(function (r) {
-      var a = h('a', { class: 'item', href: '#/' + r[0], 'aria-current': r[0] === active ? 'page' : false }, [icon(ICON[r[2]]), t(r[1])]);
-      return a;
-    });
-    var nav = h('nav', { class: 'nav', 'aria-label': 'Main' }, [
-      h('div', { class: 'brand' }, [icon(ICON.logo), 'Nyaya RAG']),
-      h('div', { style: 'display:flex;flex-direction:column;gap:4px' }, navLinks),
-      h('div', { class: 'grow' }, [
-        h('span', { style: 'font-size:14px;color:#D5DEEA', text: S.user ? S.user.email : '' }),
-        h('label', { style: 'font-size:14px;color:#D5DEEA', text: t('uiLang') }), langSelect(),
-        h('button', { class: 'signout', type: 'button', text: t('signout'), onclick: signOut })
-      ])
-    ]);
-    var top = h('div', { class: 'topbar' }, [h('div', { class: 'brand', style: 'font-size:20px' }, [icon(ICON.logo), 'Nyaya RAG']), langSelect()]);
-    var bar = h('nav', { class: 'mobilebar', 'aria-label': 'Main' }, ROUTES.map(function (r) {
-      return h('a', { href: '#/' + r[0], 'aria-current': r[0] === active ? 'page' : false }, [icon(ICON[r[2]]), t(r[1])]);
+    // Update page title
+    var titles = { dashboard: t('dashboard'), documents: t('documents'), ask: t('workspace'), audit: t('audit') };
+    document.title = (titles[active] || 'Nyaya RAG') + ' — Nyaya RAG';
+
+    var tabs = h('nav', { class: 'tabs', 'aria-label': 'Main' }, ROUTES.map(function (r) {
+      return h('a', { href: '#/' + r[0], 'aria-current': r[0] === active ? 'page' : false }, [icon(ICON[r[2]]), h('span', { text: t(r[1]) })]);
     }));
-    return h('div', null, [top, h('div', { class: 'shell' }, [nav, h('main', { class: 'main' }, content)]), bar]);
+    return h('div', { class: 'shell' }, [
+      h('header', { class: 'top' }, [
+        brand(),
+        h('div', { class: 'account' }, [
+          h('span', { class: 'who', text: S.user ? S.user.email : '' }),
+          langSelect('lang-select'),
+          h('button', { class: 'signout', type: 'button', 'aria-label': t('signout'), title: t('signout'), onclick: signOut }, [icon(ICON.logout)])
+        ]),
+        tabs
+      ]),
+      h('main', { class: 'page', id: 'main-content' }, content)
+    ]);
   }
 
-  function badgeFor(status) {
-    var cls = status === 'indexed' ? 'ok' : 'na';
-    return h('span', { class: 'badge ' + cls, text: status });
-  }
   function pct(v) { return v == null ? '–' : Math.round(v * 100); }
-  function bar(v) { return h('div', { class: 'barrow' }, [h('div', { class: 'bar' }, [h('i', { style: 'width:' + Math.max(0, Math.min(100, (v || 0) * 100)) + '%' })]), h('span', { text: String(pct(v)) })]); }
-  function modeNote() {
-    return S.config && S.config.mode !== 'gemini' ? h('div', { class: 'msg info', text: t('offlineNote') }) : null;
+  function bar(v) {
+    return h('div', { class: 'bar-row', role: 'progressbar', 'aria-valuenow': String(pct(v)), 'aria-valuemin': '0', 'aria-valuemax': '100' }, [
+      h('div', { class: 'bar' }, [h('i', { style: 'width:' + Math.max(0, Math.min(100, (v || 0) * 100)) + '%' })]),
+      h('span', { class: 'bar-label', text: String(pct(v)) })
+    ]);
   }
-  function loading() { return h('p', { class: 'muted', text: t('working') }); }
+  function modeNote() {
+    return S.config && S.config.mode !== 'gemini' ? h('div', { class: 'msg note', text: t('offlineNote') }) : null;
+  }
 
   // ---- dashboard -----------------------------------------------------
   function dashboardView() {
-    var box = h('div', { style: 'display:flex;flex-direction:column;gap:24px' }, [loading()]);
+    var box = h('div', { class: 'stack', 'aria-live': 'polite' }, [loading()]);
     api('GET', '/api/stats').then(function (s) {
-      var max = Math.max.apply(null, [1].concat(s.by_language.map(function (x) { return x.count; })));
-      var rows = s.recent.length ? s.recent.map(function (d) {
+      var max = Math.max.apply(null, [1].concat((s.by_language || []).map(function (x) { return x.count; })));
+
+      function figure(n, label) { return h('div', null, [h('dt', { text: label }), h('dd', { text: String(n) })]); }
+
+      var rows = (s.recent || []).length ? s.recent.map(function (d) {
         return h('tr', null, [
           h('td', null, [h('a', { href: '#/ask/' + d.id, text: d.title })]),
-          h('td', { text: LABEL[d.lang] || d.lang }), h('td', { text: d.doc_type || '–' }), h('td', null, [badgeFor(d.status)])]);
-      }) : [h('tr', null, [h('td', { colspan: '4', class: 'muted', text: t('none') })])];
-      var stat = function (n, label) { return h('div', { class: 'card stat' }, [h('span', { class: 'muted', text: label }), h('span', { class: 'n', text: String(n) })]); };
-      box.replaceChildren(
+          h('td', { text: LABEL[d.lang] || d.lang }),
+          h('td', { text: d.doc_type || '–' })
+        ]);
+      }) : [h('tr', null, [h('td', { colspan: '3', class: 'muted', text: t('none') })])];
+
+      fill(box, [
         modeNote(),
-        h('div', { class: 'grid' }, [stat(s.documents, t('docsCount')), stat(s.summaries, t('sumCount')), stat(s.languages, t('langCount')),
-          stat(s.grounded_pct == null ? '–' : s.grounded_pct + '%', t('grounded'))]),
-        h('div', { class: 'cols' }, [
-          h('section', { class: 'card', style: 'flex-grow:2' }, [h('h2', { text: t('recent') }),
-            h('div', { class: 'tablewrap' }, [h('table', null, [h('thead', null, [h('tr', null, [h('th', { text: t('documents') }), h('th', { text: t('language') }), h('th', { text: t('type') }), h('th', { text: t('status') })])]), h('tbody', null, rows)])])]),
-          h('section', { class: 'card' }, [h('h2', { text: t('byLang') })].concat(s.by_language.length ? s.by_language.map(function (x) {
-            return h('div', null, [h('div', { class: 'row', style: 'gap:8px' }, [h('span', { text: LABEL[x.lang] || x.lang }), h('span', { class: 'muted', text: String(x.count) })]),
-              h('div', { class: 'bar' }, [h('i', { style: 'width:' + (100 * x.count / max) + '%' })])]);
+        h('dl', { class: 'figures' }, [
+          figure(s.documents, t('docsCount')), figure(s.summaries, t('sumCount')), figure(s.languages, t('langCount')),
+          figure(s.grounded_pct == null ? '–' : s.grounded_pct + '%', t('grounded'))
+        ]),
+        h('div', { class: 'split wide-left' }, [
+          h('section', null, [h('h2', { text: t('recent') }), h('div', { class: 'table-wrap' }, [h('table', null, [
+            h('thead', null, [h('tr', null, [t('documents'), t('language'), t('type')].map(function (x) { return h('th', { scope: 'col', text: x }); }))]),
+            h('tbody', null, rows)
+          ])])]),
+          h('section', null, [h('h2', { text: t('byLang') })].concat((s.by_language || []).length ? s.by_language.map(function (x) {
+            return h('div', { class: 'lang-row' }, [
+              h('span', { text: LABEL[x.lang] || x.lang }), h('div', { class: 'bar' }, [h('i', { style: 'width:' + (100 * x.count / max) + '%' })]), h('span', { text: String(x.count) })
+            ]);
           }) : [h('p', { class: 'muted', text: t('none') })]))
         ])
-      );
-    }).catch(function (e) { box.replaceChildren(h('div', { class: 'msg err', text: e.message })); });
-    return [h('div', { class: 'row' }, [h('h1', { text: t('dashboard') }), h('a', { class: 'btn', href: '#/documents', text: t('upload') })]), box];
+      ]);
+    }).catch(function (e) { box.replaceChildren(errorBox(e, render)); });
+    return [h('div', { class: 'page-header' }, [h('h1', { text: t('dashboard') }), h('a', { class: 'btn', href: '#/documents', text: t('upload') })]), box];
   }
 
   // ---- documents -----------------------------------------------------
   function documentsView() {
-    var msg = h('div', { class: 'msg err hidden', role: 'alert' });
-    var title = h('input', { class: 'input', id: 'd-title', maxlength: '200' });
-    var type = h('input', { class: 'input', id: 'd-type', maxlength: '60', placeholder: 'Contract, judgment, notice…' });
+    var msg = h('div', { class: 'msg err hidden', role: 'alert', 'aria-live': 'assertive' });
+    var title = h('input', { class: 'input', id: 'd-title', maxlength: '200', placeholder: t('titleHint') });
+    var type = h('input', { class: 'input', id: 'd-type', maxlength: '60', placeholder: t('typeHint') });
     var lang = h('select', { class: 'input', id: 'd-lang' }, [h('option', { value: '', text: t('auto') })].concat(DOC_LANGS.map(function (c) { return h('option', { value: c, text: LABEL[c] || c }); })));
-    var file = h('input', { class: 'input', id: 'd-file', type: 'file', accept: '.txt,.pdf,.docx', style: 'padding:10px 14px;height:auto' });
+    var file = h('input', { class: 'input', id: 'd-file', type: 'file', accept: '.txt,.pdf,.docx' });
     var text = h('textarea', { class: 'input', id: 'd-text' });
-    var btn = h('button', { class: 'btn', type: 'submit', text: t('add') });
+    var btn = h('button', { class: 'btn', type: 'submit' }, [h('span', { text: t('add') })]);
     var list = h('div', null, [loading()]);
+
+    // Client-side file validation
+    file.addEventListener('change', function () {
+      if (file.files[0] && file.files[0].size > 5 * 1024 * 1024) {
+        msg.textContent = t('tooBig');
+        msg.classList.remove('hidden');
+        file.value = '';
+      } else {
+        msg.classList.add('hidden');
+      }
+    });
 
     function loadList() {
       api('GET', '/api/documents').then(function (docs) {
-        if (!docs.length) { list.replaceChildren(h('p', { class: 'muted', text: t('none') })); return; }
-        list.replaceChildren(h('div', { class: 'tablewrap' }, [h('table', null, [h('tbody', null, docs.map(function (d) {
-          return h('tr', null, [
-            h('td', null, [h('a', { href: '#/ask/' + d.id, text: d.title })]), h('td', { text: LABEL[d.lang] || d.lang }), h('td', { text: String(d.n_chunks) }),
-            h('td', null, [h('button', { class: 'btn danger', type: 'button', text: t('remove'), onclick: function () {
-              if (confirm(t('confirmDelete'))) api('DELETE', '/api/documents/' + d.id).then(loadList).catch(function (e) { msg.textContent = e.message; msg.classList.remove('hidden'); });
-            } })])]);
-        }))])]));
+        if (!docs.length) { list.replaceChildren(emptyState(t('none'))); return; }
+        list.replaceChildren(h('div', { class: 'table-wrap' }, [h('table', null, [
+          h('thead', null, [h('tr', null, [
+            h('th', { scope: 'col', text: t('documents') }),
+            h('th', { scope: 'col', text: t('language') }),
+            h('th', { scope: 'col', text: t('passages') }),
+            h('td')
+          ])]),
+          h('tbody', null, docs.map(function (d) {
+            return h('tr', null, [
+              h('td', null, [h('a', { href: '#/ask/' + d.id, text: d.title })]),
+              h('td', { text: LABEL[d.lang] || d.lang }),
+              h('td', { text: String(d.n_chunks) }),
+              h('td', null, [h('button', { class: 'btn danger small', type: 'button', text: t('remove'), onclick: function () {
+                if (confirm(t('confirmDelete'))) api('DELETE', '/api/documents/' + d.id).then(loadList).catch(function (e) { msg.textContent = e.message; msg.classList.remove('hidden'); });
+              } })])
+            ]);
+          }))
+        ])]));
       }).catch(function (e) { list.replaceChildren(h('div', { class: 'msg err', text: e.message })); });
     }
     loadList();
 
-    var form = h('form', { class: 'card', onsubmit: function (e) {
-      e.preventDefault(); msg.classList.add('hidden'); btn.disabled = true; btn.textContent = t('working');
+    var form = h('form', { class: 'stack', onsubmit: function (e) {
+      e.preventDefault(); msg.classList.add('hidden'); btn.disabled = true;
+      btn.querySelector('span').textContent = t('working');
       var fd = new FormData();
       fd.append('title', title.value); fd.append('lang', lang.value); fd.append('doc_type', type.value); fd.append('text', text.value);
       if (file.files[0]) fd.append('file', file.files[0]);
       api('POST', '/api/documents', fd, true).then(function (r) { location.hash = '#/ask/' + r.id; })
-        .catch(function (x) { msg.textContent = x.message; msg.classList.remove('hidden'); btn.disabled = false; btn.textContent = t('add'); });
+        .catch(function (x) { msg.textContent = x.message; msg.classList.remove('hidden'); btn.disabled = false; btn.querySelector('span').textContent = t('add'); });
     } }, [
       h('h2', { text: t('upload') }),
       h('div', { class: 'field' }, [h('label', { for: 'd-title', text: t('docTitle') }), title]),
-      h('div', { class: 'cols' }, [
+      h('div', { class: 'pair' }, [
         h('div', { class: 'field' }, [h('label', { for: 'd-type', text: t('type') }), type]),
-        h('div', { class: 'field' }, [h('label', { for: 'd-lang', text: t('docLang') }), lang])]),
+        h('div', { class: 'field' }, [h('label', { for: 'd-lang', text: t('docLang') }), lang])
+      ]),
       h('div', { class: 'field' }, [h('label', { for: 'd-file', text: t('chooseFile') }), file]),
       h('div', { class: 'field' }, [h('label', { for: 'd-text', text: t('orPaste') }), text]),
-      msg, btn]);
-    return [h('h1', { text: t('documents') }), modeNote(), h('div', { class: 'cols' }, [form, h('section', { class: 'card' }, [h('h2', { text: t('recent') }), list])])];
+      msg, btn
+    ]);
+    return [h('h1', { text: t('documents') }), modeNote(), h('div', { class: 'split' }, [form, h('section', null, [h('h2', { text: t('recent') }), list])])];
   }
 
   // ---- workspace (summarize, ask, review) -----------------------------
-  function renderCited(container, answer, onCite) {
-    // Turn [n] markers into small buttons, everything else stays text.
+  function renderCited(container, answer, citeButton) {
     container.replaceChildren();
     answer.split(/(\[\d+\])/).forEach(function (part) {
       var m = /^\[(\d+)\]$/.exec(part);
-      if (m) container.appendChild(h('button', { class: 'cite', type: 'button', text: m[1], 'aria-label': t('sources') + ' ' + m[1], onclick: function () { onCite(+m[1]); } }));
+      if (m) container.appendChild(citeButton(+m[1]));
       else if (part) container.appendChild(document.createTextNode(part));
     });
   }
 
   function workspaceView(docId) {
     var ansLang = S.lang;
-    var out = h('div', { style: 'display:flex;flex-direction:column;gap:20px' });
-    var picker = h('div', { class: 'card' }, [loading()]);
-    var srcBox = h('div');
+    var out = h('div', { class: 'stack', 'aria-live': 'polite' });
+    var desk = h('div', { class: 'stack' }, [loading()]);
+    var sheet = h('div', { class: 'sheet', tabindex: '0', role: 'region', 'aria-label': t('sources') });
+    var lines = {};   // passage index in the document -> its line on the sheet
+    var labels = {};  // passage index -> what its margin shows
+    var cited = {};   // citation number in the current answer -> passage index
 
-    function showSources(passages) {
-      srcBox.replaceChildren(h('h2', { text: t('sources') }), h('div', { style: 'height:12px' }));
+    var CLAUSE_NO = /^(\d{1,3})[.)]\s+([\s\S]*)$/;
+    function lineFor(p, i, all) {
+      // "3. The tenant shall..." : the clause number goes in the margin, as on court paper.
+      var m = CLAUSE_NO.exec(p.text);
+      var numbered = all.some(function (x) { return CLAUSE_NO.test(x.text); });
+      labels[p.idx] = m ? m[1] : numbered ? '¶' : String(i + 1);
+      var el = h('div', { class: 'line', tabindex: '-1' }, [
+        h('span', { class: 'margin' }, [h('span', { class: 'no', text: labels[p.idx] })]),
+        h('span', { class: 'clause', text: m ? m[2] : p.text })
+      ]);
+      lines[p.idx] = el;
+      return el;
+    }
+    function mark(passages, used) {
+      cited = {};
+      Object.keys(lines).forEach(function (i) { lines[i].classList.remove('used', 'now'); });
       passages.forEach(function (p) {
-        srcBox.appendChild(h('p', { class: 'passage', id: 'p-' + p.n }, [h('span', { class: 'cite num', text: String(p.n) }), h('span', { text: p.text })]));
+        cited[p.n] = p.idx;
+        if (lines[p.idx] && used[p.n]) lines[p.idx].classList.add('used');
       });
     }
-    function flash(n) { var el = document.getElementById('p-' + n); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1500); } }
+    function show(n) {
+      var el = lines[cited[n]];
+      if (!el) return;
+      Object.keys(lines).forEach(function (i) { lines[i].classList.remove('now'); });
+      el.classList.add('now');
+      el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      el.focus({ preventScroll: true });
+    }
+    function citeButton(n) { var label = labels[cited[n]] || String(n); return h('button', { class: 'cite', type: 'button', text: label, 'aria-label': t('sources') + ' ' + label, onclick: function () { show(n); } }); }
 
     function result(title, r) {
-      var line = h('p', { class: 'answer' });
-      var kids = [h('div', { class: 'row', style: 'gap:8px' }, [h('h2', { text: title }),
-        h('span', { class: 'badge ' + (r.not_found ? 'na' : 'ok'), text: r.grounding.cited + '/' + r.grounding.sentences + ' ' + t('cited') })])];
-      if (r.not_found) kids.push(h('div', { class: 'msg info', text: t('notFound') }));
-      else { renderCited(line, r.answer, flash); kids.push(line); }
-      var card = h('section', { class: 'card' }, kids);
-      out.replaceChildren(card); showSources(r.passages);
+      var kids = [h('h2', { text: title })];
+      if (r.not_found) { mark([], {}); kids.push(h('p', { class: 'msg info', text: t('notFound') })); }
+      else {
+        var used = {}, body = h('p', { class: 'answer' });
+        (r.answer.match(/\[\d+\]/g) || []).forEach(function (x) { used[x.slice(1, -1)] = true; });
+        mark(r.passages, used);
+        renderCited(body, r.answer, citeButton);
+        kids.push(body, h('p', { class: 'muted small-text', text: r.grounding.cited + '/' + r.grounding.sentences + ' ' + t('cited') }));
+        if ((r.grounding.unknown_numbers || []).length) kids.push(h('p', { class: 'msg err', role: 'alert', text: t('checkNumbers') + ' ' + r.grounding.unknown_numbers.join(', ') }));
+      }
+      out.replaceChildren(h('section', null, kids));
     }
-    function busy(btns, on) { btns.forEach(function (b) { b.disabled = on; }); }
-    function fail(e) { out.replaceChildren(h('div', { class: 'msg err', role: 'alert', text: e.message })); }
+    function reviewResult(r) {
+      if (r.message) { out.replaceChildren(h('div', { class: 'msg info', text: t('needsKey') })); return; }
+      var used = {}; r.items.forEach(function (it) { used[it.clause] = true; });
+      mark(r.passages, used);
+      out.replaceChildren(h('section', null, [h('h2', { text: t('review') })].concat(r.items.length ? r.items.map(function (it) {
+        return h('div', { class: 'finding ' + it.risk }, [
+          h('div', { class: 'finding-head' }, [h('strong', { text: it.title }), it.clause ? citeButton(it.clause) : null, h('span', { class: 'risk', text: it.risk })]),
+          h('p', { text: it.note.replace(/\s*\[\d+\]/g, '') })
+        ]);
+      }) : [h('p', { class: 'muted', text: t('none') })])));
+    }
 
-    function build(doc) {
+    function build(doc, passages) {
       var sumBtn = h('button', { class: 'btn', type: 'button', text: t('summarize') });
-      var revBtn = h('button', { class: 'btn ghost', type: 'button', text: t('review') });
-      var q = h('input', { class: 'input', id: 'q', maxlength: '1000', placeholder: t('question') });
+      var revBtn = h('button', { class: 'btn secondary', type: 'button', text: t('review') });
+      var q = h('input', { class: 'input', id: 'q', maxlength: '1000' });
       var askBtn = h('button', { class: 'btn', type: 'submit', text: t('send') });
       var all = [sumBtn, revBtn, askBtn];
-      var chips = h('div', { class: 'chips', role: 'group', 'aria-label': t('answerLang') }, window.LANGS.map(function (l) {
-        var b = h('button', { class: 'chip', type: 'button', 'aria-pressed': String(l[0] === ansLang), text: l[1] });
-        b.addEventListener('click', function () { ansLang = l[0]; chips.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); });
-        return b;
+      function call(action, body, done) {
+        all.forEach(function (b) { b.disabled = true; }); out.replaceChildren(loading());
+        body.lang = ansLang;
+        api('POST', '/api/documents/' + doc.id + '/' + action, body).then(done)
+          .catch(function (e) { out.replaceChildren(errorBox(e)); })
+          .then(function () { all.forEach(function (b) { b.disabled = false; }); });
+      }
+      sumBtn.addEventListener('click', function () { call('summarize', {}, function (r) { result(t('summary'), r); }); });
+      revBtn.addEventListener('click', function () { call('review', {}, reviewResult); });
+      var form = h('form', { class: 'field', onsubmit: function (e) {
+        e.preventDefault(); var text = q.value.trim(); if (text) call('ask', { question: text }, function (r) { result(text, r); });
+      } }, [h('label', { for: 'q', text: t('question') }), h('div', { class: 'ask-row' }, [q, askBtn])]);
+      var pick = h('select', { class: 'input', id: 'ans-lang', onchange: function (e) { ansLang = e.target.value; } }, window.LANGS.map(function (l) {
+        return h('option', { value: l[0], text: l[1], selected: l[0] === ansLang });
       }));
-      sumBtn.addEventListener('click', function () { busy(all, true); out.replaceChildren(loading()); api('POST', '/api/documents/' + doc.id + '/summarize', { lang: ansLang }).then(function (r) { result(t('summary'), r); }).catch(fail).then(function () { busy(all, false); }); });
-      revBtn.addEventListener('click', function () {
-        busy(all, true); out.replaceChildren(loading());
-        api('POST', '/api/documents/' + doc.id + '/review', { lang: ansLang }).then(function (r) {
-          if (r.message) { out.replaceChildren(h('div', { class: 'msg info', text: t('needsKey') })); return; }
-          out.replaceChildren(h('section', { class: 'card' }, [h('h2', { text: t('review') })].concat(r.items.length ? r.items.map(function (it) {
-            return h('div', { style: 'display:flex;flex-wrap:wrap;gap:10px 14px;padding:10px 0;border-bottom:1px solid #ECE9E0' }, [
-              h('span', { class: 'badge ' + it.risk, text: it.risk }),
-              h('div', { style: 'flex:1 1 240px' }, [h('div', { style: 'font-weight:500', text: (it.clause ? '[' + it.clause + '] ' : '') + it.title }), h('div', { class: 'muted', text: it.note })])]);
-          }) : [h('p', { class: 'muted', text: t('none') })])));
-          showSources(r.passages);
-        }).catch(fail).then(function () { busy(all, false); });
-      });
-      var form = h('form', { class: 'row', style: 'flex-wrap:wrap;gap:10px;justify-content:stretch', onsubmit: function (e) {
-        e.preventDefault(); if (!q.value.trim()) return; busy(all, true); out.replaceChildren(loading());
-        api('POST', '/api/documents/' + doc.id + '/ask', { question: q.value, lang: ansLang }).then(function (r) { result(t('workspace'), r); }).catch(fail).then(function () { busy(all, false); });
-      } }, [h('label', { for: 'q', style: 'position:absolute;left:-9999px', text: t('question') }), h('div', { style: 'flex:1 1 260px;min-width:0' }, [q]), askBtn]);
-      picker.replaceChildren(h('h2', { text: doc.title }),
-        h('p', { class: 'muted', style: 'margin:0', text: (LABEL[doc.lang] || doc.lang) + ' · ' + doc.n_chunks + ' passages' }),
-        h('div', null, [h('div', { class: 'muted', style: 'font-size:14px;margin-bottom:6px', text: t('answerLang') }), chips]),
-        h('div', { class: 'chips' }, [sumBtn, revBtn]), form);
+      fill(sheet, passages.map(lineFor));
+      sheet.lang = doc.lang;
+      desk.replaceChildren(h('div', { class: 'split workspace' }, [
+        h('section', null, [h('div', { class: 'sheet-head' }, [h('h2', { text: doc.title }), h('span', { class: 'muted', text: LABEL[doc.lang] || doc.lang })]), sheet]),
+        h('div', { class: 'stack' }, [
+          form,
+          h('div', { class: 'tools' }, [sumBtn, revBtn, h('div', { class: 'field' }, [h('label', { for: 'ans-lang', text: t('answerLang') }), pick])]),
+          out
+        ])
+      ]));
     }
 
     api('GET', '/api/documents').then(function (docs) {
-      if (!docs.length) { picker.replaceChildren(h('p', { class: 'muted', text: t('none') }), h('a', { class: 'btn', href: '#/documents', text: t('upload') })); return; }
+      if (!docs.length) { desk.replaceChildren(emptyState(t('none'), t('upload'), '#/documents')); return; }
       if (!docId) {
-        picker.replaceChildren(h('h2', { text: t('selectDoc') }), h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, docs.map(function (d) {
-          return h('a', { class: 'btn ghost', style: 'justify-content:flex-start', href: '#/ask/' + d.id, text: d.title + ' · ' + (LABEL[d.lang] || d.lang) });
+        desk.replaceChildren(h('h2', { text: t('selectDoc') }), h('ul', { class: 'files' }, docs.map(function (d) {
+          return h('li', null, [h('a', { href: '#/ask/' + d.id }, [h('span', { text: d.title }), h('span', { class: 'muted', text: LABEL[d.lang] || d.lang })])]);
         })));
         return;
       }
       var doc = docs.filter(function (d) { return d.id === docId; })[0];
-      if (!doc) { picker.replaceChildren(h('div', { class: 'msg err', text: t('loadFail') })); return; }
-      build(doc);
-    }).catch(function (e) { picker.replaceChildren(h('div', { class: 'msg err', text: e.message })); });
+      if (!doc) throw new Error(t('loadFail'));
+      return api('GET', '/api/documents/' + docId + '/passages').then(function (ps) { build(doc, ps); });
+    }).catch(function (e) { desk.replaceChildren(errorBox(e, render)); });
 
-    return [h('h1', { text: t('workspace') }), modeNote(), h('div', { class: 'cols' }, [h('div', { style: 'display:flex;flex-direction:column;gap:20px' }, [picker, out]), h('section', { class: 'card' }, [srcBox])])];
+    return [h('h1', { text: t('workspace') }), modeNote(), desk];
   }
 
   // ---- audit ---------------------------------------------------------
   function auditView() {
-    var box = h('div', { style: 'display:flex;flex-direction:column;gap:20px' }, [h('p', { class: 'muted', text: t('runFirst') })]);
-    var btn = h('button', { class: 'btn', type: 'button', text: t('runAudit') });
+    var box = h('div', { class: 'stack', 'aria-live': 'polite' }, [
+      emptyState(t('runFirst'))
+    ]);
+    var btn = h('button', { class: 'btn', type: 'button' }, [h('span', { text: t('runAudit') })]);
 
     function status(s) {
       var map = { ok: ['ok', t('withinLimit')], review: ['review', t('review2')], no_pairs: ['na', t('noPairs')], no_data: ['na', t('noData')], needs_gemini: ['na', t('needsGemini')] };
@@ -312,32 +486,42 @@
     function show(a) {
       if (!a || !a.quality) return;
       var q = a.quality;
-      box.replaceChildren(
+      fill(box, [
         q.gap ? h('div', { class: 'msg info', text: t('gap') + ': ' + q.gap.points + ' pts (' + (LABEL[q.gap.best] || q.gap.best) + ' → ' + (LABEL[q.gap.worst] || q.gap.worst) + ')' }) : null,
-        h('div', { class: 'cols' }, [
-          h('section', { class: 'card' }, [h('h2', { text: t('quality') }), h('div', { class: 'tablewrap' }, [h('table', null, [
-            h('thead', null, [h('tr', null, [h('th', { text: t('language') }), h('th', { text: t('docsCol') }), h('th', { text: t('recall') }), h('th', { text: t('groundedCol') })])]),
-            h('tbody', null, q.by_language.length ? q.by_language.map(function (r) {
-              return h('tr', null, [h('td', { text: LABEL[r.lang] || r.lang }), h('td', { text: String(r.docs) }), h('td', null, [bar(r.recall_at_5)]), h('td', null, [bar(r.grounded_ratio)])]);
-            }) : [h('tr', null, [h('td', { colspan: '4', class: 'muted', text: t('none') })])])])])]),
-          h('section', { class: 'card' }, [h('h2', { text: t('cf') })].concat(a.counterfactual.map(function (c) {
-            return h('div', { class: 'row', style: 'gap:8px;border-bottom:1px solid #ECE9E0;padding-bottom:10px' }, [
-              h('span', { text: c.attribute.replace('_', ' ') }),
-              h('span', { style: 'display:inline-flex;gap:10px;align-items:center' }, [c.flip_rate == null ? null : h('span', { text: t('flip') + ' ' + (c.flip_rate * 100).toFixed(1) + '% (' + c.tested + ')' }), status(c.status)])]);
-          })))
-        ]));
+        h('section', null, [h('h2', { text: t('cf') }), h('div', { class: 'table-wrap' }, [h('table', null, [
+          h('thead', null, [h('tr', null, [h('td')].concat([t('docsCol'), t('flip'), t('control'), t('facts'), t('status')].map(function (x) { return h('th', { scope: 'col', text: x }); })))]),
+          h('tbody', null, (a.counterfactual || []).map(function (c) {
+            var rate = function (v) { return v == null ? '–' : Math.round(v * 100) + '%'; };
+            return h('tr', null, [h('th', { scope: 'row', text: t('a_' + c.attribute) }), h('td', { text: String(c.tested) }), h('td', { text: rate(c.flip_rate) }),
+              h('td', { text: rate(c.control_rate) }), h('td', { text: c.facts_changed == null ? '–' : c.facts_changed + '/' + c.tested }), h('td', null, [status(c.status)])]);
+          }))
+        ])])]),
+        h('section', null, [h('h2', { text: t('quality') }), h('div', { class: 'table-wrap' }, [h('table', null, [
+          h('thead', null, [h('tr', null, [t('language'), t('docsCol'), t('recall'), t('groundedCol')].map(function (x) { return h('th', { scope: 'col', text: x }); }))]),
+          h('tbody', null, (q.by_language || []).length ? q.by_language.map(function (r) {
+            return h('tr', null, [h('td', { text: LABEL[r.lang] || r.lang }), h('td', { text: String(r.docs) }), h('td', null, [bar(r.recall_at_5)]), h('td', null, [bar(r.grounded_ratio)])]);
+          }) : [h('tr', null, [h('td', { colspan: '4', class: 'muted', text: t('none') })])])
+        ])])])
+      ]);
     }
     api('GET', '/api/audit/latest').then(show).catch(function () {});
     btn.addEventListener('click', function () {
       btn.disabled = true; box.replaceChildren(loading());
       api('POST', '/api/audit/run').then(show).catch(function (e) { box.replaceChildren(h('div', { class: 'msg err', text: e.message })); }).then(function () { btn.disabled = false; });
     });
-    return [h('div', { class: 'row' }, [h('div', null, [h('h1', { text: t('audit') }), h('p', { class: 'muted', style: 'margin:4px 0 0;max-width:640px', text: t('auditSub') })]), btn]), modeNote(), box];
+    return [
+      h('div', { class: 'page-header' }, [
+        h('div', null, [h('h1', { text: t('audit') }), h('p', { class: 'page-desc', text: t('auditSub') })]),
+        btn
+      ]),
+      modeNote(), box
+    ];
   }
 
   // ---- router --------------------------------------------------------
   function render() {
     document.documentElement.lang = S.lang;
+    root.classList.remove('app-loading');
     if (!S.token) { root.replaceChildren(authView()); return; }
     var parts = (location.hash || '#/dashboard').slice(2).split('/');
     var page = parts[0] || 'dashboard';
@@ -347,8 +531,15 @@
   }
 
   window.addEventListener('hashchange', render);
-  api('GET', '/api/config').then(function (c) { S.config = c; }).catch(function () {}).then(function () {
-    if (!S.token) { render(); return; }
-    api('GET', '/api/me').then(function (u) { S.user = u; render(); }).catch(function () { signOut(); });
+
+  // Initial load: parallel fetch config and check auth
+  Promise.all([
+    api('GET', '/api/config').catch(function () { return null; }),
+    S.token ? api('GET', '/api/me').catch(function () { return null; }) : Promise.resolve(null)
+  ]).then(function (results) {
+    if (results[0]) S.config = results[0];
+    if (results[1]) S.user = results[1];
+    else if (S.token) { S.token = null; store.del('token'); }
+    render();
   });
 })();

@@ -1,38 +1,85 @@
 # Nyaya RAG
 
-Multilingual legal document assistant: login, dashboard, cited summaries, Q&A, clause review and a bias audit.
-Backend: FastAPI + MongoDB Atlas + Gemini. Frontend: plain HTML/CSS/JS, responsive, 8 interface languages.
+A web app that reads a legal document in an Indian language, answers questions about it in the language you choose,
+and shows the clause behind every sentence. It also checks whether a summary changes when only a person's name,
+gender words or city changes.
 
-## Run it
+Final-year B.Tech project (AIML), Ramachandra College of Engineering.
+
+| | |
+|---|---|
+| Server | Python 3.12, FastAPI |
+| Storage | MongoDB Atlas |
+| Models | Gemini embedding model and Gemini text model |
+| Screens | Plain HTML, CSS and JavaScript in 8 languages |
+
+## Run it on your computer
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m venv .venv
+.venv\Scripts\activate            # Linux and macOS: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                                   # then fill in the values
-python -m pytest -q                                    # offline tests, no keys needed
-python scripts/check_live.py                           # REAL test against your Atlas + Gemini
-uvicorn backend.main:app --reload                      # open http://localhost:8000
+copy .env.example .env            # Linux and macOS: cp .env.example .env
+python -m pytest -q               # works offline, needs no keys
+uvicorn backend.main:app
 ```
 
-In `.env`: `MONGODB_URI` (Atlas > Connect > Drivers; add your IP under Network Access),
-`GEMINI_API_KEY` (aistudio.google.com/apikey), and a long random `JWT_SECRET`.
-Without these the app still starts, with in-memory storage and an offline extractive mode, and says so on screen.
+Open http://localhost:8000.
 
-## How the RAG works
+Fill in `.env` before starting:
 
-1. Upload `.txt`, `.pdf` (text layer) or `.docx`. Text is split by numbered clause.
-2. Each chunk is embedded (Gemini, 768-dim) and stored in MongoDB with the user id.
-3. A question is embedded, scored against that document's chunks (cosine + lexical match), top 5 go to Gemini.
-4. Gemini must cite passages as `[n]` or reply `NOT_FOUND`. The app counts cited sentences and flags invalid citations.
-5. Clicking a citation jumps to the source passage.
+- `MONGODB_URI`: Atlas > Connect > Drivers. Add your IP address under Network Access.
+- `GEMINI_API_KEY`: https://aistudio.google.com/apikey
+- `JWT_SECRET`: any long random string.
+- `SMTP_USER` and `SMTP_PASSWORD`: only for "Forgot password" emails. Gmail needs an
+  [app password](https://myaccount.google.com/apppasswords).
 
-Similarity is computed in the app per document, so Atlas Vector Search is not required.
-For corpus-wide search across thousands of documents, add an Atlas vector index on `chunks.emb`.
+Without the first three the app still starts, keeps data in memory only, and says so on the screen.
+`python scripts/check_live.py` tests your real Atlas and Gemini settings.
 
-## Known limits
+## Put it on Render
 
-- Scanned PDFs and images need OCR (not included).
-- The audit is a screening tool, not proof of fairness. Edit `backend/audit_swaps.json` with swap terms for your
-  jurisdiction; the caste list is empty on purpose.
-- Interface translations are machine-written. Have native speakers review `frontend/i18n.js`.
-- Not legal advice. Outputs need lawyer review.
+1. In Render choose **New > Blueprint** and pick this repository. Render reads `render.yaml`.
+2. Type in `MONGODB_URI`, `GEMINI_API_KEY`, `BREVO_API_KEY` and `SMTP_FROM` when asked.
+   `JWT_SECRET` is created for you.
+3. In Atlas > Network Access, allow Render's outbound addresses (listed on the service's **Connect** menu).
+
+Render's free plan blocks the email ports, so reset codes go through Brevo's web API there. Create a free account at
+brevo.com, verify your sender address, and use that address as `SMTP_FROM`. The rest of the app works without it.
+A free Render service sleeps when nobody uses it, so the first page can take about a minute to open.
+
+## How it works
+
+1. The text of a `.txt`, `.pdf` or `.docx` file is split at its clause numbers.
+2. Each clause becomes a vector of 768 numbers and is saved with its owner's id.
+3. A question is compared with every clause of that document. The best five are chosen by meaning (75%) and shared words (25%).
+4. Gemini gets only those five clauses. It must give a clause number after each sentence, or reply that the answer is missing.
+5. Clicking a number marks that clause on the document.
+
+The bias audit swaps names, gender words or cities, summarizes both versions and compares them. It also summarizes the
+unchanged document twice, because the model rewords a little every time. A swap is marked for review only when it changes
+more than that ordinary rewording.
+
+## Test set and results
+
+`benchmark/` has five made-up contracts in eight languages with the same clauses and questions in each.
+
+```bash
+python benchmark/run.py retrieval     # search methods
+python benchmark/run.py answers 12    # with and without the document; 12 model calls a minute
+python benchmark/run.py bias 12       # swap test
+python benchmark/report.py            # prints the tables
+```
+
+The runs continue where they stopped. Results are in `benchmark/results/`.
+The translations were made by Gemini and checked by a program for numbers and script. `benchmark/translation_review.xlsx`
+is for speakers of each language to check them.
+
+## Limits
+
+- Scanned PDFs and photos are not supported.
+- The test set is small and made up; real contracts are longer and harder.
+- The audit is a first check, not proof of fairness. The caste list in `backend/audit_swaps.json` is empty on purpose
+  until a guide or subject expert approves the terms.
+- The screen translations were made by machine and need checking by native speakers.
+- This is a reading aid, not legal advice.

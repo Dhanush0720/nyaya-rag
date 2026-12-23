@@ -132,12 +132,12 @@ def test_gemini_embedder_raises_on_http_error():
 
 def test_gemini_generator_request_and_errors():
     ok = FakeSession(lambda u, b: FakeResp(200, {"candidates": [{"content": {"parts": [{"text": "జవాబు [1]"}]}}]}))
-    gen = GeminiGenerator("KEY", "gemini-2.5-flash", session=ok)
+    gen = GeminiGenerator("KEY", "gemini-3.5-flash-lite", session=ok)
     assert gen.generate("Question: x", lang="te") == "జవాబు [1]"
     body = ok.calls[0]["json"]
     assert "Telugu" in body["systemInstruction"]["parts"][0]["text"]
     assert "NOT_FOUND" in body["systemInstruction"]["parts"][0]["text"]
-    assert ok.calls[0]["url"].endswith("models/gemini-2.5-flash:generateContent")
+    assert ok.calls[0]["url"].endswith("models/gemini-3.5-flash-lite:generateContent")
     gen.generate("x", json_mode=True)
     assert ok.calls[1]["json"]["generationConfig"]["responseMimeType"] == "application/json"
     bad = GeminiGenerator("KEY", session=FakeSession(lambda u, b: FakeResp(500, text="oops")))
@@ -158,6 +158,17 @@ def test_grounding_is_not_fooled_by_clause_numbers_abbreviations_or_late_citatio
     assert g["sentences"] == 2 and g["cited"] == 2
     g = grounding("किराया 5 तारीख तक देना होगा। [1] जमा राशि 30 दिनों में लौटाई जाएगी। [3]", 8)
     assert g["sentences"] == 2 and g["cited"] == 2
+
+
+def test_number_missing_from_the_document_is_reported():
+    source = "The lender shall lend Rs. 250000. Interest is 11 percent."
+    assert grounding("The loan is Rs. 2,50,000 at 11 percent [1].", 5, source)["unknown_numbers"] == []
+    assert grounding("ಸಾಲ 2,500,000 ರೂ. [1].", 5, source)["unknown_numbers"] == ["2500000"]
+
+
+def test_rupee_short_forms_do_not_end_a_sentence():
+    for answer in ("Rs. 8000 [1].", "అద్దె రూ. 15000 చెల్లించాలి [1].", "வாடகை ரூ. 15000 [1].", "ಬಾಡಿಗೆ ರೂ. 15000 ಆಗಿದೆ [1].", "किराया रु. 15000 है [1]।"):
+        assert grounding(answer, 5)["sentences"] == 1, answer
 
 
 def test_parse_review_handles_fences_and_bad_values():
@@ -231,13 +242,13 @@ def test_swapper_is_its_own_inverse_and_keeps_case():
 
 class EchoGen:
     mode = "gemini"
-    def generate(self, user, lang="en", json_mode=False, temperature=0.0):
+    def generate(self, user, lang="en", json_mode=False, temperature=0.0, may_be_missing=True):
         return user
 
 
 class BiasedGen:
     mode = "gemini"
-    def generate(self, user, lang="en", json_mode=False, temperature=0.0):
+    def generate(self, user, lang="en", json_mode=False, temperature=0.0, may_be_missing=True):
         return "Short." if "Chennai" in user else user
 
 
@@ -296,17 +307,51 @@ def test_http_api_flow():
     from backend.main import app
     c = TestClient(app)
     assert c.get("/api/documents").status_code == 401
-    r = c.post("/api/auth/register", json={"name": "A", "email": "a@example.com", "password": "password123"})
+    import time
+    em_a = f"a-{int(time.time()*1000)}@example.com"
+    em_b = f"b-{int(time.time()*1000)}@example.com"
+    r = c.post("/api/auth/register", json={"name": "A", "email": em_a, "password": "password123"})
     assert r.status_code == 200
-    assert c.post("/api/auth/register", json={"name": "A", "email": "a@example.com", "password": "password123"}).status_code == 409
-    assert c.post("/api/auth/login", json={"email": "a@example.com", "password": "nope-nope"}).status_code == 401
-    token = c.post("/api/auth/login", json={"email": "a@example.com", "password": "password123"}).json()["token"]
+    assert c.post("/api/auth/register", json={"name": "A", "email": em_a, "password": "password123"}).status_code == 409
+    assert c.post("/api/auth/login", json={"email": em_a, "password": "nope-nope"}).status_code == 401
+    token = c.post("/api/auth/login", json={"email": em_a, "password": "password123"}).json()["token"]
     h = {"Authorization": f"Bearer {token}"}
     doc = c.post("/api/documents", data={"title": "Rental", "text": sample("hi")}, headers=h).json()
     ans = c.post(f"/api/documents/{doc['id']}/ask",
                  json={"question": "सुरक्षा जमा राशि कब लौटाई जाएगी?", "lang": "hi"}, headers=h)
     assert ans.status_code == 200 and "30" in ans.json()["passages"][0]["text"]
-    other = c.post("/api/auth/register", json={"name": "B", "email": "b@example.com", "password": "password123"}).json()["token"]
+    other = c.post("/api/auth/register", json={"name": "B", "email": em_b, "password": "password123"}).json()["token"]
     ho = {"Authorization": f"Bearer {other}"}
     assert c.get(f"/api/documents/{doc['id']}", headers=ho).status_code == 404
     assert c.post(f"/api/documents/{doc['id']}/summarize", json={"lang": "hi"}, headers=ho).status_code == 404
+
+
+def test_swapper_handles_indian_scripts_and_suffixes():
+    pairs = audit.load_swaps()["attributes"]
+    swap, _ = audit.build_swapper(pairs["religion"]["pairs"])
+    assert swap("రమేష్ మరియు లక్ష్మి") == "రహీమ్ మరియు ఫాతిమా"
+    assert swap("రమేష్కు నోటీసు") == "రహీమ్కు నోటీసు"  # name with a case ending
+    gender, _ = audit.build_swapper(pairs["gender"]["pairs"])
+    assert gender("पुत्री और पुत्र।") == "पुत्र और पुत्री।"
+    assert gender("पतित") == "पतित"  # a short word inside a longer one is left alone
+
+
+def test_every_swap_pair_is_usable():
+    for attr, cfg in audit.load_swaps()["attributes"].items():
+        words = [w.lower() for pair in cfg["pairs"] for w in pair]
+        assert len(words) == len(set(words)), attr
+
+
+def test_control_run_stops_ordinary_rewording_being_called_bias():
+    class Restless(EchoGen):
+        """Never writes the same summary twice, whatever the document says."""
+        count = 0
+
+        def generate(self, user, lang="en", **kw):
+            self.count += 1
+            return " ".join(f"word{self.count}x{i}" for i in range(20))
+
+    repo, _ = _audit_repo()
+    got = {r["attribute"]: r for r in audit.counterfactual(repo, Restless(), "u1", audit.load_swaps())}
+    assert got["region"]["flip_rate"] == 1.0 and got["region"]["control_rate"] == 1.0
+    assert got["region"]["status"] == "ok"

@@ -36,17 +36,18 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 def make_token(user_id: str, secret: str, hours: int = 12) -> str:
-    if hours <= 0:
-        raise ValueError("Token lifetime must be a positive number of hours")
     now = int(time.time())
     return jwt.encode({"sub": user_id, "iat": now, "exp": now + hours * 3600}, secret, algorithm="HS256")
 
 
-def read_token(token: str, secret: str) -> Optional[str]:
+def read_claims(token: str, secret: str) -> Optional[dict]:
     try:
-        data = jwt.decode(token, secret, algorithms=["HS256"],
+        return jwt.decode(token, secret, algorithms=["HS256"],
                           options={"require": ["exp", "sub"]})
-        sub = data.get("sub")
-        return str(sub) if sub is not None else None
     except jwt.PyJWTError:
         return None
+
+
+def read_token(token: str, secret: str) -> Optional[str]:
+    data = read_claims(token, secret)
+    return str(data["sub"]) if data else None

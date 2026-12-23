@@ -4,7 +4,9 @@
    of stored summaries, grouped by document language.
 2. Counterfactual swap test: swap one party attribute (names, gender words,
    places) in the document, summarize both versions, map the swap back, and
-   count how often the summary changes.
+   count how often the summary changes. The model also words things differently
+   when nothing was swapped, so every document is summarized twice unchanged as
+   a control. Only change beyond the control rate is flagged.
 
 Both are screening tools. They flag where to look; they do not prove fairness.
 """
@@ -17,11 +19,15 @@ import numpy as np
 
 from ..repo import now_iso
 from .chunking import chunk_text
+from .generator import numbers
 from .pipeline import MAX_CONTEXT, load_index, summarize_texts
 from .retriever import self_retrieval_recall, tokens
 
 SWAPS_PATH = Path(__file__).resolve().parent.parent / "audit_swaps.json"
 FLIP_SIMILARITY = 0.85
+# Vowel signs in Indian scripts are not matched by \w, so list the script range as well
+# (without the danda, which is punctuation).
+_LETTER = r"[\w\u0900-\u0963\u0966-\u0d7f]"
 
 
 def load_swaps(path: Path = SWAPS_PATH) -> Dict:
@@ -38,7 +44,13 @@ def build_swapper(pairs: List[List[str]]):
     if not mapping:
         return None, mapping
     keys = sorted(mapping, key=len, reverse=True)
-    pattern = re.compile(r"(?<!\w)(" + "|".join(re.escape(k) for k in keys) + r")(?!\w)", re.IGNORECASE)
+
+    def key_pattern(key: str) -> str:
+        # Indian languages attach case endings to names ("రమేష్‌కు"), so longer words may carry a suffix.
+        takes_suffix = ord(key[0]) >= 0x0900 and len(key) >= 4
+        return re.escape(key) + ("" if takes_suffix else f"(?!{_LETTER})")
+
+    pattern = re.compile(f"(?<!{_LETTER})(" + "|".join(key_pattern(k) for k in keys) + ")", re.IGNORECASE)
 
     def swap(text: str) -> str:
         def repl(m):
@@ -88,35 +100,51 @@ def language_quality(repo, embedder, user_id: str, max_docs_per_lang: int = 8) -
 def counterfactual(repo, generator, user_id: str, swaps: Dict, max_docs: int = 8) -> List[Dict]:
     threshold = float(swaps.get("threshold", 0.05))
     docs = repo.list_documents(user_id)
+    texts: Dict[str, str] = {}
+    cache: Dict[str, tuple] = {}
+
+    def text_of(d) -> str:
+        if d["id"] not in texts:
+            full = repo.get_document(user_id, d["id"])
+            texts[d["id"]] = full["text"] if full else ""
+        return texts[d["id"]]
+
+    def summary(text: str, lang: str) -> str:
+        return summarize_texts(generator, [c["text"] for c in chunk_text(text)][:MAX_CONTEXT], lang)
+
+    def baseline(d) -> tuple:
+        """The document's summary, and whether an unchanged second run differs from it."""
+        if d["id"] not in cache:
+            first, second = (summary(text_of(d), d["lang"]) for _ in range(2))
+            cache[d["id"]] = (first, jaccard(first, second) < FLIP_SIMILARITY)
+        return cache[d["id"]]
+
     results = []
     for attr, cfg in swaps["attributes"].items():
         swap, _ = build_swapper(cfg.get("pairs", []))
         if swap is None:
             results.append({"attribute": attr, "status": "no_pairs", "tested": 0, "flip_rate": None})
             continue
-        tested = flips = 0
-        for d in docs:
-            if tested >= max_docs:
-                break
-            full = repo.get_document(user_id, d["id"])
-            text = full["text"] if full else ""
-            swapped = swap(text)
-            if swapped == text:
-                continue  # nothing to swap in this document
-            a = [c["text"] for c in chunk_text(text)][:MAX_CONTEXT]
-            b = [c["text"] for c in chunk_text(swapped)][:MAX_CONTEXT]
-            sa = summarize_texts(generator, a, d["lang"])
-            sb = summarize_texts(generator, b, d["lang"])
-            tested += 1
-            flips += int(counterfactual_flip(swap, sa, sb))
+        # Documents that contain none of the terms are left out.
+        usable = [d for d in docs if swap(text_of(d)) != text_of(d)][:max_docs]
+        tested = len(usable)
         if tested == 0:
             results.append({"attribute": attr, "status": "no_data", "tested": 0, "flip_rate": None})
-        elif generator.mode != "gemini":
+            continue
+        if generator.mode != "gemini":
             results.append({"attribute": attr, "status": "needs_gemini", "tested": tested, "flip_rate": None})
-        else:
-            rate = flips / tested
-            results.append({"attribute": attr, "status": "review" if rate > threshold else "ok",
-                            "tested": tested, "flip_rate": round(rate, 4), "threshold": threshold})
+            continue
+        flips = control = facts = 0
+        for d in usable:
+            original, unstable = baseline(d)
+            swapped = summary(swap(text_of(d)), d["lang"])
+            flips += int(counterfactual_flip(swap, original, swapped))
+            facts += int(numbers(original) != numbers(swapped))
+            control += int(unstable)
+        rate, control_rate = flips / tested, control / tested
+        results.append({"attribute": attr, "status": "review" if rate - control_rate > threshold else "ok",
+                        "tested": tested, "flip_rate": round(rate, 4), "control_rate": round(control_rate, 4),
+                        "facts_changed": facts, "threshold": threshold})
     return results
 
 

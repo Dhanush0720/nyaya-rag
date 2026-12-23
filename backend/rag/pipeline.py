@@ -7,7 +7,7 @@ import numpy as np
 
 from ..repo import now_iso
 from .chunking import chunk_text
-from .generator import (ExtractiveGenerator, ask_prompt, grounding, parse_review,
+from .generator import (ExtractiveGenerator, ask_prompt, grounding, is_not_found, parse_review,
                         review_prompt, summarize_prompt)
 from .langs import NAMES, detect_lang
 from .retriever import retrieve
@@ -74,7 +74,7 @@ def _generate(generator, kind: str, passages: List[Dict], lang: str, question: s
     if generator.mode == "extractive":
         return generator.ask(passages) if kind == "ask" else generator.summarize(passages)
     prompt = ask_prompt(question, passages) if kind == "ask" else summarize_prompt(passages)
-    return generator.generate(prompt, lang)
+    return generator.generate(prompt, lang, may_be_missing=kind == "ask")
 
 
 def summarize_texts(generator, texts: List[str], lang: str) -> str:
@@ -86,11 +86,12 @@ def summarize(repo, embedder, generator, user_id: str, doc_id: str, lang: str) -
     doc, chunks, _ = load_index(repo, embedder, user_id, doc_id)
     passages = _number(coverage_sample(chunks))
     answer = _generate(generator, "summarize", passages, lang)
-    not_found = answer.strip() == "NOT_FOUND"
-    g = grounding("" if not_found else answer, len(passages))
-    repo.add_summary({"user_id": user_id, "doc_id": doc_id, "doc_lang": doc["lang"], "lang": lang,
-                      "text": answer, "grounding": g["ratio"], "mode": generator.mode,
-                      "created": now_iso()})
+    not_found = is_not_found(answer)
+    g = grounding("" if not_found else answer, len(passages), " ".join(p["text"] for p in passages))
+    if not not_found:  # a missing summary is not an ungrounded one, so keep it out of the scores
+        repo.add_summary({"user_id": user_id, "doc_id": doc_id, "doc_lang": doc["lang"], "lang": lang,
+                          "text": answer, "grounding": g["ratio"], "mode": generator.mode,
+                          "created": now_iso()})
     return {"answer": "" if not_found else answer, "not_found": not_found, "mode": generator.mode,
             "grounding": g, "passages": passages}
 
@@ -101,8 +102,8 @@ def ask(repo, embedder, generator, user_id: str, doc_id: str, question: str, lan
     passages = [{"n": i + 1, "idx": h["idx"], "text": h["text"], "score": round(h["score"], 4)}
                 for i, h in enumerate(hits)]
     answer = _generate(generator, "ask", passages, lang, question)
-    not_found = answer.strip() == "NOT_FOUND"
-    g = grounding("" if not_found else answer, len(passages))
+    not_found = is_not_found(answer)
+    g = grounding("" if not_found else answer, len(passages), question + " " + " ".join(p["text"] for p in passages))
     return {"answer": "" if not_found else answer, "not_found": not_found, "mode": generator.mode,
             "grounding": g, "passages": passages}
 
@@ -113,7 +114,7 @@ def review(repo, embedder, generator, user_id: str, doc_id: str, lang: str) -> D
     if generator.mode != "gemini":
         return {"items": [], "mode": generator.mode, "passages": passages,
                 "message": "Clause review needs a Gemini API key."}
-    raw = generator.generate(review_prompt(passages), lang, json_mode=True)
+    raw = generator.generate(review_prompt(passages), lang, json_mode=True, may_be_missing=False)
     by_n = {p["n"]: p for p in passages}
     items = parse_review(raw)
     for it in items:

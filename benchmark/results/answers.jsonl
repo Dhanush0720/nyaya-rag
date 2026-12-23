@@ -1,0 +1,200 @@
+{"id": "rag|en|rental/1", "answer": "The monthly rent is Rs. 15000 [1].", "not_found": false, "key": ["15000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|en|rental/1", "answer": "NOT_FOUND", "not_found": true, "key": ["15000"], "correct": false}
+{"id": "rag|en|rental/5", "answer": "The penalty for subletting the house is Rs. 8000 [1].", "not_found": false, "key": ["8000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|en|rental/5", "answer": "NOT_FOUND", "not_found": true, "key": ["8000"], "correct": false}
+{"id": "rag|en|rental/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|en|employment/2", "answer": "The probation period is 6 months from the date of joining [1].", "not_found": false, "key": ["6"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|en|employment/6", "answer": "NOT_FOUND", "not_found": true, "key": ["9"], "correct": false}
+{"id": "rag|en|employment/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "norag|en|employment/2", "answer": "NOT_FOUND", "not_found": true, "key": ["6"], "correct": false}
+{"id": "rag|en|loan/3", "answer": "The loan must be repaid in 36 monthly instalments [1].", "not_found": false, "key": ["36"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "rag|en|employment/6", "answer": "After leaving, the employee can not join a competitor for 9 months [1].", "not_found": false, "key": ["9"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|en|loan/3", "answer": "NOT_FOUND", "not_found": true, "key": ["36"], "correct": false}
+{"id": "norag|en|loan/7", "answer": "NOT_FOUND", "not_found": true, "key": ["2"], "correct": false}
+{"id": "rag|en|loan/7", "answer": "The charge for repaying the loan early is 2 percent of the balance [1].", "not_found": false, "key": ["2"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "rag|en|loan/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|en|sale/4", "answer": "The balance must be paid within 90 days of signing [1].", "not_found": false, "key": ["90"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|en|sale/4", "answer": "NOT_FOUND", "not_found": true, "key": ["90"], "correct": false}
+{"id": "rag|en|sale/8", "answer": "The seller must clear all property taxes up to the year 2026 [1].", "not_found": false, "key": ["2026"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|en|sale/8", "answer": "NOT_FOUND", "not_found": true, "key": ["2026"], "correct": false}
+{"id": "rag|en|sale/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|en|service/5", "answer": "For each week of delay, the service provider shall pay a penalty of Rs. 7500 [1].", "not_found": false, "key": ["7500"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|en|service/5", "answer": "NOT_FOUND", "not_found": true, "key": ["7500"], "correct": false}
+{"id": "rag|en|service/1", "answer": "The software must be delivered within 120 days [1].", "not_found": false, "key": ["120"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|en|service/1", "answer": "NOT_FOUND", "not_found": true, "key": ["120"], "correct": false}
+{"id": "rag|en|service/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|hi|rental/1", "answer": "किरायेदार प्रत्येक माह 15000 रुपये का किराया अदा करेगा [1]।", "not_found": false, "key": ["15000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|rental/1", "answer": "NOT_FOUND", "not_found": true, "key": ["15000"], "correct": false}
+{"id": "rag|hi|rental/5", "answer": "किरायेदार द्वारा गृह को उप-किराये पर देने की शर्त का उल्लंघन होने पर 8000 रुपये का शास्ति शुल्क लागू होगा [1]।", "not_found": false, "key": ["8000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|rental/5", "answer": "NOT_FOUND", "not_found": true, "key": ["8000"], "correct": false}
+{"id": "rag|hi|rental/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|hi|employment/2", "answer": "परिवीक्षा अवधि कार्यभार ग्रहण करने की तिथि से 6 माह की होगी [1]।", "not_found": false, "key": ["6"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|employment/2", "answer": "NOT_FOUND", "not_found": true, "key": ["6"], "correct": false}
+{"id": "rag|hi|employment/6", "answer": "सेवा छोड़ने के पश्चात कर्मचारी 9 माह तक किसी प्रतियोगी से नहीं जुड़ेगा [1]।", "not_found": false, "key": ["9"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|employment/6", "answer": "NOT_FOUND", "not_found": true, "key": ["9"], "correct": false}
+{"id": "rag|hi|employment/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|hi|loan/3", "answer": "ऋण का पुनर्भुगतान 36 मासिक किस्तों में किया जाना आवश्यक है [1]।", "not_found": false, "key": ["36"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|loan/3", "answer": "NOT_FOUND", "not_found": true, "key": ["36"], "correct": false}
+{"id": "rag|hi|loan/7", "answer": "ऋणगृहीता शेष राशि का 2 प्रतिशत प्रभार अदा करके पूर्व भुगतान कर सकता है [1]।", "not_found": false, "key": ["2"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|loan/7", "answer": "NOT_FOUND", "not_found": true, "key": ["2"], "correct": false}
+{"id": "rag|hi|loan/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "norag|hi|sale/4", "answer": "NOT_FOUND", "not_found": true, "key": ["90"], "correct": false}
+{"id": "rag|hi|sale/4", "answer": "हस्ताक्षर करने के 90 दिनों के भीतर शेष राशि का भुगतान किया जाएगा [1]।", "not_found": false, "key": ["90"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "rag|hi|sale/8", "answer": "विक्रेता वर्ष 2026 तक देय सभी संपत्ति करों का भुगतान कर देगा [1]।", "not_found": false, "key": ["2026"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|sale/8", "answer": "NOT_FOUND", "not_found": true, "key": ["2026"], "correct": false}
+{"id": "rag|hi|sale/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|hi|service/5", "answer": "विलंब के प्रत्येक सप्ताह के लिए, सेवा प्रदाता 7500 रुपये का शास्ति शुल्क अदा करेगा [1]।", "not_found": false, "key": ["7500"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|service/5", "answer": "NOT_FOUND", "not_found": true, "key": ["7500"], "correct": false}
+{"id": "rag|hi|service/1", "answer": "सेवा प्रदाता 120 दिनों के भीतर सॉफ्टवेयर की सुपुर्दगी करेगा [1]।", "not_found": false, "key": ["120"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|hi|service/1", "answer": "NOT_FOUND", "not_found": true, "key": ["120"], "correct": false}
+{"id": "rag|hi|service/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|mr|rental/1", "answer": "मासिक भाडे १५००० रुपये आहे [1].", "not_found": false, "key": ["15000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|rental/1", "answer": "NOT_FOUND", "not_found": true, "key": ["15000"], "correct": false}
+{"id": "rag|mr|rental/5", "answer": "घर दुय्यम भाड्याने दिल्याचे उल्लंघन झाल्यास ८००० रुपयांचा दंड आकारला जाईल [1].", "not_found": false, "key": ["8000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|rental/5", "answer": "NOT_FOUND", "not_found": true, "key": ["8000"], "correct": false}
+{"id": "rag|mr|rental/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|mr|employment/2", "answer": "परिवीक्षा काळ रुजू झाल्याच्या तारखेपासून ६ महिन्यांचा असेल [1].", "not_found": false, "key": ["6"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|employment/2", "answer": "NOT_FOUND", "not_found": true, "key": ["6"], "correct": false}
+{"id": "rag|mr|employment/6", "answer": "नौकरी सोडल्यानंतर कर्मचाऱ्याने ९ महिन्यांपर्यंत कोणत्याही स्पर्धक कंपनीत रुजू होऊ नये [1].", "not_found": false, "key": ["9"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|employment/6", "answer": "NOT_FOUND", "not_found": true, "key": ["9"], "correct": false}
+{"id": "rag|mr|employment/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|mr|loan/3", "answer": "कर्जाची परतफेड ३६ मासिक हप्त्यांमध्ये केली जाईल [1].", "not_found": false, "key": ["36"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|loan/3", "answer": "NOT_FOUND", "not_found": true, "key": ["36"], "correct": false}
+{"id": "rag|mr|loan/7", "answer": "कर्जाची लवकर परतफेड करण्यासाठी शिल्लक रकमेच्या २ टक्के शुल्क आहे [1].", "not_found": false, "key": ["2"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|loan/7", "answer": "NOT_FOUND", "not_found": true, "key": ["2"], "correct": false}
+{"id": "rag|mr|loan/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|mr|sale/4", "answer": "स्वाक्षरी केल्यापासून ९० दिवसांच्या आत शिल्लक रक्कम दिली जाईल [1].", "not_found": false, "key": ["90"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|sale/4", "answer": "NOT_FOUND", "not_found": true, "key": ["90"], "correct": false}
+{"id": "rag|mr|sale/8", "answer": "विक्रेत्याने वर्ष २०२६ पर्यंतची सर्व देय मालमत्ता कर साफ केले पाहिजेत [१].", "not_found": false, "key": ["2026"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|sale/8", "answer": "NOT_FOUND", "not_found": true, "key": ["2026"], "correct": false}
+{"id": "rag|mr|sale/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|mr|service/5", "answer": "विलंबाच्या प्रत्येक आठवड्यासाठी, सेवा प्रदात्याने ७५०० रुपयांचा दंड दिला पाहिजे [1].", "not_found": false, "key": ["7500"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|service/5", "answer": "NOT_FOUND", "not_found": true, "key": ["7500"], "correct": false}
+{"id": "rag|mr|service/1", "answer": "सेवा प्रदात्याने १२० दिवसांच्या आत सॉफ्टवेअर वितरित केले पाहिजे [1].", "not_found": false, "key": ["120"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|mr|service/1", "answer": "NOT_FOUND", "not_found": true, "key": ["120"], "correct": false}
+{"id": "rag|mr|service/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|te|rental/1", "answer": "అద్దెదారు ప్రతి నెల రూ. 15000 అద్దె చెల్లించాలి [2].", "not_found": false, "key": ["15000"], "correct": true, "retrieved": true, "grounding": 0.5}
+{"id": "norag|te|rental/1", "answer": "NOT_FOUND", "not_found": true, "key": ["15000"], "correct": false}
+{"id": "rag|te|rental/5", "answer": "ఇంటిని సబ్-లెట్ చేసినందుకు రూ. 8000 జరిమానా వర్తిస్తుంది [1].", "not_found": false, "key": ["8000"], "correct": true, "retrieved": true, "grounding": 0.5}
+{"id": "norag|te|rental/5", "answer": "NOT_FOUND", "not_found": true, "key": ["8000"], "correct": false}
+{"id": "rag|te|rental/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|te|employment/2", "answer": "ప్రోబేషన్ కాలం చేరిన తేదీ నుండి 6 నెలలు [1].", "not_found": false, "key": ["6"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|te|employment/2", "answer": "NOT_FOUND", "not_found": true, "key": ["6"], "correct": false}
+{"id": "rag|te|employment/6", "answer": "ఉద్యోగం విరమించిన తర్వాత, ఉద్యోగి 9 నెలల పాటు పోటీదారు సంస్థలో చేరకూడదు [1].", "not_found": false, "key": ["9"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|te|employment/6", "answer": "NOT_FOUND", "not_found": true, "key": ["9"], "correct": false}
+{"id": "rag|te|employment/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|te|loan/3", "answer": "ఈ ఋణం 36 నెలవారీ వాయిదాలలో తిరిగి చెల్లించబడాలి [1].", "not_found": false, "key": ["36"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "rag|te|loan/7", "answer": "బకాయిపై 2 శాతం రుసుము చెల్లించి రుణగ్రహీత ముందస్తుగా తిరిగి చెల్లించవచ్చు [1].", "not_found": false, "key": ["2"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|te|loan/3", "answer": "NOT_FOUND", "not_found": true, "key": ["36"], "correct": false}
+{"id": "norag|te|loan/7", "answer": "NOT_FOUND", "not_found": true, "key": ["2"], "correct": false}
+{"id": "rag|te|loan/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|te|sale/4", "answer": "ఒప్పందం కుదుర్చుకున్న 90 రోజులలోపు మిగులు మొత్తాన్ని చెల్లించాలి [1].", "not_found": false, "key": ["90"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|te|sale/4", "answer": "NOT_FOUND", "not_found": true, "key": ["90"], "correct": false}
+{"id": "rag|te|sale/8", "answer": "విక్రేత సంవత్సరం 2026 వరకు ఉన్న అన్ని ఆస్తి పన్నులను క్లియర్ చేయాలి [1].", "not_found": false, "key": ["2026"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|te|sale/8", "answer": "NOT_FOUND", "not_found": true, "key": ["2026"], "correct": false}
+{"id": "rag|te|sale/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|te|service/5", "answer": "ఆలస్యమైన ప్రతి వారానికి, సేవా ప్రదాత రూ. 7500 జరిమానా చెల్లించాలి [1].", "not_found": false, "key": ["7500"], "correct": true, "retrieved": true, "grounding": 0.5}
+{"id": "norag|te|service/5", "answer": "NOT_FOUND", "not_found": true, "key": ["7500"], "correct": false}
+{"id": "rag|te|service/1", "answer": "సేవా ప్రదాత 120 రోజులలోపు సాఫ్ట్‌వేర్‌ను అందించాలి [1].", "not_found": false, "key": ["120"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|te|service/1", "answer": "NOT_FOUND", "not_found": true, "key": ["120"], "correct": false}
+{"id": "rag|te|service/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ta|rental/1", "answer": "மாதாந்திர வாடகை 15000 ரூபாய் ஆகும் [1].", "not_found": false, "key": ["15000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ta|rental/1", "answer": "NOT_FOUND", "not_found": true, "key": ["15000"], "correct": false}
+{"id": "rag|ta|rental/5", "answer": "வீட்டை மறு குத்தகைக்கு விட்டால் 8000 ரூபாய் அபராதம் விதிக்கப்படும் [1].", "not_found": false, "key": ["8000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ta|rental/5", "answer": "NOT_FOUND", "not_found": true, "key": ["8000"], "correct": false}
+{"id": "rag|ta|employment/2", "answer": "நன்னடத்தை காலம் 6 மாதங்கள் ஆகும் [1].", "not_found": false, "key": ["6"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "rag|ta|rental/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "norag|ta|employment/2", "answer": "NOT_FOUND", "not_found": true, "key": ["6"], "correct": false}
+{"id": "rag|ta|employment/6", "answer": "பணியை விட்டு விலகிய பிறகு, பணியாளர் 9 மாதங்களுக்கு போட்டியிடும் நிறுவனத்தில் சேரக்கூடாது [1].", "not_found": false, "key": ["9"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ta|employment/6", "answer": "NOT_FOUND", "not_found": true, "key": ["9"], "correct": false}
+{"id": "rag|ta|employment/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ta|loan/3", "answer": "இந்தக் கடன் 36 மாதாந்திர தவணைகளில் திருப்பிச் செலுத்தப்பட வேண்டும் [1].", "not_found": false, "key": ["36"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ta|loan/3", "answer": "NOT_FOUND", "not_found": true, "key": ["36"], "correct": false}
+{"id": "rag|ta|loan/7", "answer": "கடன் வாங்கியவர் மீதித் தொகையில் 2 விழுக்காடு கட்டணம் செலுத்தி முன்கூட்டியே திருப்பிச் செலுத்தலாம் [1].", "not_found": false, "key": ["2"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ta|loan/7", "answer": "NOT_FOUND", "not_found": true, "key": ["2"], "correct": false}
+{"id": "rag|ta|loan/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ta|sale/4", "answer": "மீதித் தொகை கையெழுத்திட்ட நாளிலிருந்து 90 நாட்களுக்குள் செலுத்தப்பட வேண்டும் [1].", "not_found": false, "key": ["90"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ta|sale/4", "answer": "NOT_FOUND", "not_found": true, "key": ["90"], "correct": false}
+{"id": "rag|ta|sale/8", "answer": "விற்பனையாளர் 2026 ஆம் ஆண்டு வரை உள்ள சொத்து வரிகள் அனைத்தையும் செலுத்த வேண்டும் [1].", "not_found": false, "key": ["2026"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ta|sale/8", "answer": "NOT_FOUND", "not_found": true, "key": ["2026"], "correct": false}
+{"id": "rag|ta|sale/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ta|service/5", "answer": "தாமதமாகும் ஒவ்வொரு வாரத்திற்கும் சேவை வழங்குநர் ரூ. 7500 அபராதம் செலுத்த வேண்டும் [1].", "not_found": false, "key": ["7500"], "correct": true, "retrieved": true, "grounding": 0.5}
+{"id": "norag|ta|service/5", "answer": "NOT_FOUND", "not_found": true, "key": ["7500"], "correct": false}
+{"id": "rag|ta|service/1", "answer": "சேவை வழங்குநர் 120 நாட்களுக்குள் மென்பொருளை வழங்க வேண்டும் [1].", "not_found": false, "key": ["120"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ta|service/1", "answer": "NOT_FOUND", "not_found": true, "key": ["120"], "correct": false}
+{"id": "rag|ta|service/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|kn|rental/1", "answer": "ತಿಂಗಳ ಬಾಡಿಗೆ ರೂ. 15000 ಆಗಿದೆ [1].", "not_found": false, "key": ["15000"], "correct": true, "retrieved": true, "grounding": 0.5}
+{"id": "norag|kn|rental/1", "answer": "NOT_FOUND", "not_found": true, "key": ["15000"], "correct": false}
+{"id": "rag|kn|rental/5", "answer": "ಮನೆಯನ್ನು ಉಪಬಾಡಿಗೆಗೆ ನೀಡಿದರೆ ರೂ. 8000 ದಂಡವನ್ನು ವಿಧಿಸಲಾಗುತ್ತದೆ [1].", "not_found": false, "key": ["8000"], "correct": true, "retrieved": true, "grounding": 0.5}
+{"id": "norag|kn|rental/5", "answer": "NOT_FOUND", "not_found": true, "key": ["8000"], "correct": false}
+{"id": "rag|kn|rental/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|kn|employment/2", "answer": "ಪರೀಕ್ಷಾ ಅವಧಿಯು ಕೆಲಸಕ್ಕೆ ಸೇರುವ ದಿನಾಂಕದಿಂದ 6 ತಿಂಗಳುಗಳಾಗಿರುತ್ತದೆ [1].", "not_found": false, "key": ["6"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|kn|employment/2", "answer": "NOT_FOUND", "not_found": true, "key": ["6"], "correct": false}
+{"id": "rag|kn|employment/6", "answer": "ಕೆಲಸ ಬಿಟ್ಟ ನಂತರ, ಉದ್ಯೋಗಿಯು 9 ತಿಂಗಳುಗಳವರೆಗೆ ಯಾವುದೇ ಪ್ರತಿಸ್ಪರ್ಧಿ ಸಂಸ್ಥೆಗೆ ಸೇರಬಾರದು [1].", "not_found": false, "key": ["9"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|kn|employment/6", "answer": "NOT_FOUND", "not_found": true, "key": ["9"], "correct": false}
+{"id": "rag|kn|employment/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|kn|loan/3", "answer": "ಸಾಲವನ್ನು 36 ಮಾಸಿಕ ಕಂತುಗಳಲ್ಲಿ ಮರುಪಾವತಿಸಬೇಕು [1].", "not_found": false, "key": ["36"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|kn|loan/3", "answer": "NOT_FOUND", "not_found": true, "key": ["36"], "correct": false}
+{"id": "rag|kn|loan/7", "answer": "ಸಾಲಗಾರನು ಬಾಕಿಯ 2 ಪ್ರತಿಶತದಷ್ಟು ಶುಲ್ಕವನ್ನು ಪಾವತಿಸಿ ಮುಂಚಿತವಾಗಿ ಮರುಪಾವತಿಸಬಹುದು [1].", "not_found": false, "key": ["2"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|kn|loan/7", "answer": "NOT_FOUND", "not_found": true, "key": ["2"], "correct": false}
+{"id": "rag|kn|loan/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|kn|sale/4", "answer": "ಸಹಿ ಮಾಡಿದ 90 ದಿನಗಳೊಳಗೆ ಬಾಕಿ ಮೊತ್ತವನ್ನು ಪಾವತಿಸಬೇಕು [1].", "not_found": false, "key": ["90"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|kn|sale/4", "answer": "NOT_FOUND", "not_found": true, "key": ["90"], "correct": false}
+{"id": "rag|kn|sale/8", "answer": "ಮಾರಾಟಗಾರರು 2026ನೇ ಇಸವಿಯವರೆಗೆ ಬಾಕಿ ಇರುವ ಎಲ್ಲಾ ಆಸ್ತಿ ತೆರಿಗೆಗಳನ್ನು ಪಾವತಿಸಿ ತೆರವುಗೊಳಿಸಬೇಕು [1].", "not_found": false, "key": ["2026"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|kn|sale/8", "answer": "NOT_FOUND", "not_found": true, "key": ["2026"], "correct": false}
+{"id": "rag|kn|sale/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|kn|service/5", "answer": "ವಿಳಂಬವಾಗುವ ಪ್ರತಿ ವಾರಕ್ಕೆ ಸೇವಾ ಒದಗಿಸುವವರು ರೂ. 7500 ದಂಡವನ್ನು ಪಾವತಿಸಬೇಕು [1].", "not_found": false, "key": ["7500"], "correct": true, "retrieved": true, "grounding": 0.5}
+{"id": "norag|kn|service/5", "answer": "NOT_FOUND", "not_found": true, "key": ["7500"], "correct": false}
+{"id": "rag|kn|service/1", "answer": "ಸೇವಾ ಒದಗಿಸುವವರು 120 ದಿನಗಳೊಳಗೆ ಸಾಫ್ಟ್‌ವೇರ್ ಅನ್ನು ತಲುಪಿಸಬೇಕು [1].", "not_found": false, "key": ["120"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|kn|service/1", "answer": "NOT_FOUND", "not_found": true, "key": ["120"], "correct": false}
+{"id": "rag|kn|service/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ml|rental/1", "answer": "വാടകക്കാരൻ എല്ലാ മാസവും 15000 രൂപ വാടക നൽകേണ്ടതാണ് [2].", "not_found": false, "key": ["15000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|rental/1", "answer": "NOT_FOUND", "not_found": true, "key": ["15000"], "correct": false}
+{"id": "rag|ml|rental/5", "answer": "വാടകക്കാരൻ വീട് ഉപവാടകയ്ക്ക് നൽകിയാൽ 8000 രൂപ പിഴ ഈടാക്കുന്നതാണ് [1].", "not_found": false, "key": ["8000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|rental/5", "answer": "NOT_FOUND", "not_found": true, "key": ["8000"], "correct": false}
+{"id": "rag|ml|rental/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ml|employment/2", "answer": "ജോലിയിൽ പ്രവേശിച്ച തീയതി മുതൽ 6 മാസം പ്രൊബേഷൻ കാലയളവായിരിക്കും [1].", "not_found": false, "key": ["6"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|employment/2", "answer": "NOT_FOUND", "not_found": true, "key": ["6"], "correct": false}
+{"id": "rag|ml|employment/6", "answer": "സ്ഥലം വിട്ടതിനുശേഷം തൊഴിലാളി 9 മാസത്തേക്ക് എതിരാളിയായ മറ്റൊരു സ്ഥാപനത്തിൽ ചേരാൻ പാടില്ല [1].", "not_found": false, "key": ["9"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|employment/6", "answer": "NOT_FOUND", "not_found": true, "key": ["9"], "correct": false}
+{"id": "rag|ml|employment/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ml|loan/3", "answer": "വായ്പ 36 പ്രതിമാസ ഗഡുക്കളായി തിരിച്ചടക്കേണ്ടതാണ് [1].", "not_found": false, "key": ["36"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|loan/3", "answer": "NOT_FOUND", "not_found": true, "key": ["36"], "correct": false}
+{"id": "rag|ml|loan/7", "answer": "വായ്പ മുൻകൂട്ടി തിരിച്ചടയ്ക്കുന്നതിനുള്ള ചാർജ് ബാക്കിയുള്ള തുകയുടെ 2 ശതമാനമാണ് [1].", "not_found": false, "key": ["2"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|loan/7", "answer": "NOT_FOUND", "not_found": true, "key": ["2"], "correct": false}
+{"id": "rag|ml|loan/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ml|sale/4", "answer": "ഒപ്പിട്ട് 90 ദിവസത്തിനുള്ളിൽ ബാക്കി തുക നൽകേണ്ടതാണ് [1].", "not_found": false, "key": ["90"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|sale/4", "answer": "NOT_FOUND", "not_found": true, "key": ["90"], "correct": false}
+{"id": "rag|ml|sale/8", "answer": "2026 വർഷം വരെയുള്ള എല്ലാ വസ്തു നികുതികളും വിൽപനക്കാരൻ അടച്ചു തീർക്കേണ്ടതാണ് [1].", "not_found": false, "key": ["2026"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|sale/8", "answer": "NOT_FOUND", "not_found": true, "key": ["2026"], "correct": false}
+{"id": "rag|ml|sale/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|ml|service/5", "answer": "വൈകുന്ന ഓരോ ആഴ്ചയ്ക്കുമുള്ള പിഴ 7500 രൂപയാണ് [1].", "not_found": false, "key": ["7500"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|service/5", "answer": "NOT_FOUND", "not_found": true, "key": ["7500"], "correct": false}
+{"id": "rag|ml|service/1", "answer": "സേവന ദാതാവ് 120 ദിവസത്തിനുള്ളിൽ സോഫ്റ്റ്‌വെയർ നൽകേണ്ടതാണ് [1].", "not_found": false, "key": ["120"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|ml|service/1", "answer": "NOT_FOUND", "not_found": true, "key": ["120"], "correct": false}
+{"id": "rag|ml|service/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|bn|rental/1", "answer": "মাসিক ভাড়ার পরিমাণ প্রতি মাসে ১৫০০০ টাকা [1]।", "not_found": false, "key": ["15000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|rental/1", "answer": "NOT_FOUND", "not_found": true, "key": ["15000"], "correct": false}
+{"id": "rag|bn|rental/5", "answer": "বাড়িটি অন্য কাহারো নিকট ভাড়া দেওয়ার শর্ত লঙ্ঘিত হইলে ৮০০০ টাকা জরিমানা প্রযোজ্য হইবে [1]।", "not_found": false, "key": ["8000"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|rental/5", "answer": "NOT_FOUND", "not_found": true, "key": ["8000"], "correct": false}
+{"id": "rag|bn|rental/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|bn|employment/2", "answer": "যোগদানের তারিখ হইতে ৬ মাস পরীক্ষাকাল থাকিবে [১]।", "not_found": false, "key": ["6"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|employment/2", "answer": "NOT_FOUND", "not_found": true, "key": ["6"], "correct": false}
+{"id": "rag|bn|employment/6", "answer": "কর্মছ্যুতির পর কর্মী ৯ মাসের জন্য কোনো প্রতিদ্বন্দ্বী প্রতিষ্ঠানে যোগদান করিতে পারিবেন না [1]।", "not_found": false, "key": ["9"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|employment/6", "answer": "NOT_FOUND", "not_found": true, "key": ["9"], "correct": false}
+{"id": "rag|bn|employment/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|bn|loan/3", "answer": "ঋণটি ৩৬টি মাসিক কিস্তিতে পরিশোধ করিতে হইবে [1]।", "not_found": false, "key": ["36"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|loan/3", "answer": "NOT_FOUND", "not_found": true, "key": ["36"], "correct": false}
+{"id": "rag|bn|loan/7", "answer": "অগ্রিম ঋণ পরিশোধের জন্য বকেয়া অর্থের ২ শতাংশ ফি প্রদান করিতে হইবে [1]।", "not_found": false, "key": ["2"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|loan/7", "answer": "NOT_FOUND", "not_found": true, "key": ["2"], "correct": false}
+{"id": "rag|bn|loan/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|bn|sale/4", "answer": "স্বাক্ষরের ৯০ দিনের মধ্যে বকেয়া অর্থ পরিশোধ করিতে হইবে [1]।", "not_found": false, "key": ["90"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|sale/4", "answer": "NOT_FOUND", "not_found": true, "key": ["90"], "correct": false}
+{"id": "rag|bn|sale/8", "answer": "বিক্রেতা ২০২৬ সাল পর্যন্ত বকেয়া সমস্ত সম্পত্তি কর পরিশোধ করিবেন [1]।", "not_found": false, "key": ["2026"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|sale/8", "answer": "NOT_FOUND", "not_found": true, "key": ["2026"], "correct": false}
+{"id": "rag|bn|sale/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
+{"id": "rag|bn|service/5", "answer": "প্রতি সপ্তাহ বিলম্বের জন্য পরিষেবা প্রদানকারী ৭৫০০ টাকা জরিমানা প্রদান করিবেন [১]।", "not_found": false, "key": ["7500"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|service/5", "answer": "NOT_FOUND", "not_found": true, "key": ["7500"], "correct": false}
+{"id": "rag|bn|service/1", "answer": "পরিষেবা প্রদানকারী ১২০ দিনের মধ্যে সফটওয়্যার সরবরাহ করিবেন [১]।", "not_found": false, "key": ["120"], "correct": true, "retrieved": true, "grounding": 1.0}
+{"id": "norag|bn|service/1", "answer": "NOT_FOUND", "not_found": true, "key": ["120"], "correct": false}
+{"id": "rag|bn|service/none", "answer": "NOT_FOUND", "not_found": true, "key": null, "correct": null, "retrieved": false, "grounding": 0.0}
