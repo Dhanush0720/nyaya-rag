@@ -545,55 +545,71 @@
   }
 
   // ---- documents -----------------------------------------------------
+  var ADDED = { en: 'Date added', hi: 'जोड़ने की तारीख', te: 'జోడించిన తేదీ', ta: 'சேர்த்த தேதி', kn: 'ಸೇರಿಸಿದ ದಿನಾಂಕ', ml: 'ചേർത്ത തീയതി', bn: 'যোগ করার তারিখ', mr: 'जोडल्याची तारीख' };
+  var ALL = { en: 'All', hi: 'सभी', te: 'అన్నీ', ta: 'அனைத்தும்', kn: 'ಎಲ್ಲಾ', ml: 'എല്ലാം', bn: 'সব', mr: 'सर्व' };
   function documentsView() {
     var msg = h('div', { class: 'msg err hidden', role: 'alert', 'aria-live': 'assertive' });
     var title = h('input', { class: 'input', id: 'd-title', maxlength: '200', placeholder: t('titleHint') });
     var type = h('input', { class: 'input', id: 'd-type', maxlength: '60', placeholder: t('typeHint') });
     var lang = h('select', { class: 'input', id: 'd-lang' }, [h('option', { value: '', text: t('auto') })].concat(DOC_LANGS.map(function (c) { return h('option', { value: c, text: LABEL[c] || c }); })));
     var file = h('input', { id: 'd-file', type: 'file', accept: '.txt,.pdf,.docx' });
-    var text = h('textarea', { id: 'd-text', rows: '9' });
+    var text = h('textarea', { id: 'd-text', rows: '6' });
     var btn = h('button', { class: 'btn', type: 'submit' }, [h('span', { text: t('add') })]);
     var list = h('div', null, [loading()]);
 
+    // One source at a time: once a file is chosen, the paste page goes away until the file is removed.
     var fileName = h('span', { class: 'drop-name', text: '.txt, .pdf, .docx' });
-    // Client-side file validation
-    file.addEventListener('change', function () {
-      if (file.files[0] && file.files[0].size > 5 * 1024 * 1024) {
-        msg.textContent = t('tooBig');
-        msg.classList.remove('hidden');
-        file.value = '';
-      } else {
-        msg.classList.add('hidden');
-      }
-      fileName.textContent = file.files[0] ? file.files[0].name : '.txt, .pdf, .docx';
-    });
+    var drop = h('div', { class: 'drop' }, [icon(ICON.doc), h('label', { for: 'd-file', text: t('chooseFile').replace(/\s*\(.*\)\s*$/, '') }), fileName, file]);
+    var unpick = h('button', { class: 'btn secondary small hidden', type: 'button', text: t('remove'), onclick: function () { file.value = ''; picked(); file.focus(); } });
+    var paste = h('div', { class: 'field' }, [h('label', { for: 'd-text', text: t('orPaste') }), h('div', { class: 'sheet write' }, [h('span', { class: 'margin', 'aria-hidden': 'true', text: '1' }), text])]);
+    var autoTitle = '';
+    function picked() {
+      var f = file.files[0], big = f && f.size > 5 * 1024 * 1024;
+      if (big) { msg.textContent = t('tooBig'); file.value = ''; f = null; }
+      msg.classList.toggle('hidden', !big);
+      fileName.textContent = f ? f.name : '.txt, .pdf, .docx';
+      drop.classList.toggle('has-file', !!f);
+      unpick.classList.toggle('hidden', !f); paste.classList.toggle('hidden', !!f);
+      if (title.value === autoTitle) title.value = autoTitle = f ? f.name.replace(/\.\w+$/, '').slice(0, 200) : '';
+    }
+    file.addEventListener('change', picked);
+    ['dragenter', 'dragover'].forEach(function (n) { drop.addEventListener(n, function () { drop.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function () { drop.classList.remove('over'); }); });
 
-    function loadList() {
-      api('GET', '/api/documents').then(function (docs) {
-        if (!docs.length) { list.replaceChildren(emptyState(t('none'))); return; }
-        list.replaceChildren(h('div', { class: 'table-wrap' }, [h('table', { class: 'doc-table' }, [
-          h('thead', null, [h('tr', null, [
-            h('th', { scope: 'col', text: t('documents') }),
-            h('th', { scope: 'col', text: t('language') }),
-            h('th', { scope: 'col', text: t('passages') }),
-            h('td')
-          ])]),
-          h('tbody', null, docs.map(function (d) {
+    var only = '';   // language filter
+    function showList(docs) {
+      if (!docs.length) { list.replaceChildren(h('p', { class: 'muted', text: t('none') })); return; }
+      var count = {}; docs.forEach(function (d) { count[d.lang] = (count[d.lang] || 0) + 1; });
+      if (!count[only]) only = '';
+      function chip(code, label, n) {
+        return h('button', { type: 'button', lang: code || S.lang, 'aria-pressed': String(code === only), onclick: function () {
+          only = code; showList(docs); list.querySelector('[aria-pressed="true"]').focus();
+        } }, [h('span', { text: label }), h('span', { class: 'n', text: String(n) })]);
+      }
+      fill(list, [
+        Object.keys(count).length > 1 ? h('div', { class: 'chips', role: 'group', 'aria-label': t('language') }, [chip('', ALL[S.lang], docs.length)].concat(Object.keys(count).map(function (c) { return chip(c, LABEL[c] || c, count[c]); }))) : null,
+        h('table', { class: 'doc-table' }, [
+          h('thead', null, [h('tr', null, [t('docTitle'), t('type'), t('language'), ADDED[S.lang]].map(function (x) { return h('th', { scope: 'col', text: x }); }).concat([h('td')]))]),
+          h('tbody', null, docs.filter(function (d) { return !only || d.lang === only; }).map(function (d) {
             return h('tr', null, [
-              h('td', null, [h('a', { href: '#/ask/' + d.id, text: d.title })]),
-              h('td', { text: LABEL[d.lang] || d.lang }),
-              h('td', { text: String(d.n_chunks) }),
-              h('td', null, [h('button', { class: 'btn danger small', type: 'button', text: t('remove'), onclick: function () {
-                if (confirm(t('confirmDelete'))) api('DELETE', '/api/documents/' + d.id).then(loadList).catch(function (e) { msg.textContent = e.message; msg.classList.remove('hidden'); });
+              h('td', { class: 'c-title' }, [h('a', { href: '#/ask/' + d.id, lang: d.lang, text: d.title })]),
+              h('td', { class: 'c-type', text: d.doc_type || '' }),
+              h('td', { class: 'c-lang', text: LABEL[d.lang] || d.lang }),
+              h('td', { class: 'c-date', text: added(d) }),
+              h('td', { class: 'c-del' }, [h('button', { class: 'btn danger small', type: 'button', text: t('remove'), 'aria-label': t('remove') + ': ' + d.title, onclick: function () {
+                if (confirm(t('confirmDelete') + '\n' + d.title)) api('DELETE', '/api/documents/' + d.id).then(loadList).catch(function (e) { list.prepend(errorBox(e)); });
               } })])
             ]);
           }))
-        ])]));
-      }).catch(function (e) { list.replaceChildren(h('div', { class: 'msg err', text: e.message })); });
+        ])
+      ]);
+    }
+    function loadList() {
+      api('GET', '/api/documents').then(showList).catch(function (e) { list.replaceChildren(errorBox(e, loadList)); });
     }
     loadList();
 
-    var form = h('form', { class: 'stack', onsubmit: function (e) {
+    var form = h('form', { class: 'add-doc', onsubmit: function (e) {
       e.preventDefault(); msg.classList.add('hidden'); btn.disabled = true;
       btn.querySelector('span').textContent = t('working');
       var fd = new FormData();
@@ -602,17 +618,15 @@
       api('POST', '/api/documents', fd, true).then(function (r) { location.hash = '#/ask/' + r.id; })
         .catch(function (x) { msg.textContent = x.message; msg.classList.remove('hidden'); btn.disabled = false; btn.querySelector('span').textContent = t('add'); });
     } }, [
-      h('h2', { text: t('upload') }),
-      h('div', { class: 'drop' }, [icon(ICON.doc), h('label', { for: 'd-file', text: t('chooseFile').replace(/\s*\(.*\)\s*$/, '') }), fileName, file]),
-      h('div', { class: 'field' }, [h('label', { for: 'd-text', text: t('orPaste') }), h('div', { class: 'sheet write' }, [h('span', { class: 'margin', 'aria-hidden': 'true', text: '1' }), text])]),
-      h('div', { class: 'field' }, [h('label', { for: 'd-title', text: t('docTitle') }), title]),
-      h('div', { class: 'pair' }, [
+      h('div', { class: 'add-source' }, [h('h2', { text: t('upload') }), drop, unpick, paste]),
+      h('div', { class: 'add-about' }, [
+        h('div', { class: 'field' }, [h('label', { for: 'd-title', text: t('docTitle') }), title]),
         h('div', { class: 'field' }, [h('label', { for: 'd-type', text: t('type') }), type]),
-        h('div', { class: 'field' }, [h('label', { for: 'd-lang', text: t('docLang') }), lang])
-      ]),
-      msg, btn
+        h('div', { class: 'field' }, [h('label', { for: 'd-lang', text: t('docLang') }), lang]),
+        msg, btn
+      ])
     ]);
-    return [h('h1', { text: t('documents') }), modeNote(), h('div', { class: 'split' }, [form, h('section', null, [h('h2', { text: t('recent') }), list])])];
+    return [h('h1', { text: t('documents') }), modeNote(), form, h('section', { class: 'library' }, [h('h2', { text: t('recent') }), list])];
   }
 
   // ---- workspace (summarize, ask, review) -----------------------------
