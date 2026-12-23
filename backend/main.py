@@ -21,7 +21,7 @@ from .rag.langs import NAMES
 from .repo import DuplicateEmail, MemoryRepo, MongoRepo
 from .security import hash_password, make_token, read_claims, verify_password
 
-app = FastAPI(title="Nyaya RAG", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app = FastAPI(title="ClearArtham", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
 repo = MongoRepo(settings.mongodb_uri, settings.mongodb_db) if settings.mongodb_uri else MemoryRepo()
 embedder = make_embedder(settings)

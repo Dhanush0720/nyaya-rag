@@ -1,7 +1,7 @@
 # Render blueprint. Secrets (sync: false) are typed into the Render dashboard, never stored here.
 services:
   - type: web
-    name: nyaya-rag
+    name: clearartham
     runtime: python
     plan: free
     region: singapore

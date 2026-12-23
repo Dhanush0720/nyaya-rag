@@ -39,7 +39,7 @@ class BrevoMailer:
     def send(self, to: str, subject: str, body: str) -> None:
         resp = self.session.post(
             "https://api.brevo.com/v3/smtp/email", headers={"api-key": self.api_key}, timeout=20,
-            json={"sender": {"name": "Nyaya RAG", "email": self.sender}, "to": [{"email": to}],
+            json={"sender": {"name": "ClearArtham", "email": self.sender}, "to": [{"email": to}],
                   "subject": subject, "textContent": body})
         if resp.status_code >= 300:
             raise RuntimeError(f"Brevo refused the email ({resp.status_code}): {resp.text[:200]}")

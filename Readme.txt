@@ -1,4 +1,4 @@
-NYAYA RAG
+CLEARARTHAM
 Multilingual legal document summarization and review with RAG and bias auditing
 
 Student : Sudarshanam Dhanush, B.Tech AIML

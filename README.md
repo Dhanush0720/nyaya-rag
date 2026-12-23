@@ -1,4 +1,4 @@
-# Nyaya RAG
+# ClearArtham
 
 A web app that reads a legal document in an Indian language, answers questions about it in the language you choose,
 and shows the clause behind every sentence. It also checks whether a summary changes when only a person's name,

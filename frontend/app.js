@@ -1,4 +1,4 @@
-// Nyaya RAG interface
+// ClearArtham interface
 // All text is inserted with textContent (never innerHTML), so
 // document text and model output cannot inject markup.
 (function () {
@@ -81,7 +81,7 @@
     return sel;
   }
 
-  function brand() { return h('a', { class: 'brand', href: S.token ? '#/dashboard' : '#/home' }, [h('span', { class: 'brand-mark', 'aria-hidden': 'true', text: 'न्या' }), 'Nyaya RAG']); }
+  function brand() { return h('a', { class: 'brand', href: S.token ? '#/dashboard' : '#/home' }, [h('img', { class: 'brand-mark', src: '/favicon.svg', alt: '', width: '32', height: '32' }), 'ClearArtham']); }
   function loading() { return h('p', { class: 'working', role: 'status', text: t('working') }); }
   function errorBox(e, retry) {
     return h('div', { class: 'msg err', role: 'alert' }, [h('span', { text: e.message }), retry ? h('button', { class: 'btn secondary small', type: 'button', text: t('retry'), onclick: retry }) : null]);
@@ -162,7 +162,7 @@
   }
 
   function homeView() {
-    document.title = 'Nyaya RAG | ' + t('headline');
+    document.title = 'ClearArtham | ' + t('headline');
     function step(title, text) { return h('li', null, [h('h3', { text: title }), h('p', { text: text })]); }
     function does(title, text) { return h('div', null, [h('dt', { text: title }), h('dd', { text: text })]); }
     function result(text, value) { return h('tr', null, [h('th', { scope: 'row', text: text }), h('td', { text: value })]); }
@@ -193,7 +193,7 @@
   }
 
   function privacyView() {
-    document.title = t('privacy') + ' | Nyaya RAG';
+    document.title = t('privacy') + ' | ClearArtham';
     var kids = [h('h1', { text: t('privacy') }), h('p', { class: 'msg info', text: t('p0') })];
     ['p1', 'p2', 'p3', 'p4'].forEach(function (k) { kids.push(h('h2', { text: t(k + 't') }), h('p', { text: t(k) })); });
     return sitePage('prose', kids);
@@ -255,7 +255,7 @@
   }
 
   function authView() {
-    document.title = 'Nyaya RAG';
+    document.title = 'ClearArtham';
     var resetting = S.authMode === 'forgot' || S.authMode === 'reset';
     var err = h('div', { class: 'msg err hidden', role: 'alert', 'aria-live': 'assertive' });
     var reg = S.authMode === 'register';
@@ -301,7 +301,7 @@
   function shell(active, content) {
     // Update page title
     var titles = { dashboard: t('dashboard'), documents: t('documents'), ask: t('workspace'), audit: t('audit') };
-    document.title = titles[active] + ' | Nyaya RAG';
+    document.title = titles[active] + ' | ClearArtham';
 
     var tabs = h('nav', { class: 'tabs', 'aria-label': 'Main' }, ROUTES.map(function (r) {
       return h('a', { href: '#/' + r[0], 'aria-current': r[0] === active ? 'page' : false }, [icon(ICON[r[2]]), h('span', { text: t(r[1]) })]);

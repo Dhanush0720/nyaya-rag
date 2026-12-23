@@ -46,7 +46,7 @@ def send_code(repo, mailer, email: str, secret: str) -> None:
     if not repo.replace_reset(user["id"], old["sent_at"] if old else None, rec):
         return  # a simultaneous request already sent one
     try:
-        mailer.send(user["email"], "Your Nyaya RAG password reset code",
+        mailer.send(user["email"], "Your ClearArtham password reset code",
                     f"Your password reset code is {code}\n\n"
                     f"It expires in {CODE_MINUTES} minutes and can be used once.\n"
                     "If you did not ask for this, ignore this email. Your password has not changed.\n")
